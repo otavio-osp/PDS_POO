@@ -72,8 +72,6 @@ public class TelaJogo extends JFrame {
     private Image imgFundoMapa;
     private Image imgAvisoConchas;
     private Image imgConstruirDefesa;
-    private Image imgVitoria;
-    private Image imgDerrota;
 
     // Sprites dos lixos (normal e vermelho)
     private Image imgPlastico, imgPlasticoVermelha;
@@ -106,15 +104,13 @@ public class TelaJogo extends JFrame {
     private void carregarSprites() {
         String base = "/br/ufv/ccf313/projeto/resource/imagens/";
 
-        imgFundoMapa = carregarImagem(base + "mapa_fundo.jpg");
+        imgFundoMapa = carregarImagem(base + "mapa/mapa_fundo_ofc.png");
         if (imgFundoMapa == null) {
-            imgFundoMapa = carregarImagem(base + "menus/mapa_fundo.jpg");
+            imgFundoMapa = carregarImagem(base + "mapa/mapa_fundo_ofc.jpg");
         }
 
         imgAvisoConchas = carregarImagem(base + "telas_auxiliares/tela_conchas_insuficientes.png");
         imgConstruirDefesa = carregarImagem(base + "telas_auxiliares/tela_construir_defesa.png");
-        imgVitoria = carregarImagem(base + "telas_auxiliares/tela_vitoria.png");
-        imgDerrota = carregarImagem(base + "telas_auxiliares/tela_derrota.png");
 
         imgPlastico = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24.png");
         imgPlasticoVermelha = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24_vermelha.png");
@@ -128,11 +124,11 @@ public class TelaJogo extends JFrame {
         String[] dirs = {"north", "south", "east", "west"};
         for (String d : dirs) {
             spritesTartarugas.put("TartarugaVerde_" + d,
-                carregarImagem(base + "tartarugas/tartaruga_verde/tartaruga_verde_" + d + ".png"));
+                    carregarImagem(base + "tartarugas/tartaruga_verde/tartaruga_verde_" + d + ".png"));
             spritesTartarugas.put("TartarugaDePente_" + d,
-                carregarImagem(base + "tartarugas/tartaruga_de_pente/tartaruga_de_pente_" + d + ".png"));
+                    carregarImagem(base + "tartarugas/tartaruga_de_pente/tartaruga_de_pente_" + d + ".png"));
             spritesTartarugas.put("TartarugaDeCouro_" + d,
-                carregarImagem(base + "tartarugas/tartaruga_de_couro/tartaruga_de_couro_" + d + ".png"));
+                    carregarImagem(base + "tartarugas/tartaruga_de_couro/tartaruga_de_couro_" + d + ".png"));
         }
     }
 
@@ -182,7 +178,9 @@ public class TelaJogo extends JFrame {
                 int linha = e.getY() / TAM_CELULA;
                 Celula celula = mapa.getCelula(linha, coluna);
 
-                if (celula == null) return;
+                if (celula == null) {
+                    return;
+                }
 
                 if (celula.estaLivre()) {
                     abrirModalCompra(celula);
@@ -224,8 +222,12 @@ public class TelaJogo extends JFrame {
     }
 
     private void pararLoops() {
-        if (timerLogica != null) timerLogica.stop();
-        if (timerAnimacao != null) timerAnimacao.stop();
+        if (timerLogica != null) {
+            timerLogica.stop();
+        }
+        if (timerAnimacao != null) {
+            timerAnimacao.stop();
+        }
     }
 
     private void pausarJogo() {
@@ -365,10 +367,6 @@ public class TelaJogo extends JFrame {
 
     public void abrirModalCompra(Celula celula) {
         pausarJogo();
-        if (timerLogica != null && timerLogica.isRunning()) {
-            tempoPausadoMs = System.currentTimeMillis() - inicioTurnoMs;
-            timerLogica.stop();
-        }
 
         if (imgConstruirDefesa == null) {
             String[] opcoes = {
@@ -377,7 +375,7 @@ public class TelaJogo extends JFrame {
                 "Tartaruga de Couro (200 conchas)"
             };
             int escolha = JOptionPane.showOptionDialog(this, "Escolha a tartaruga:", "Construir Defesa",
-                JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[0]);
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[0]);
             processarCompra(celula, escolha);
             retomarJogo();
             return;
@@ -397,22 +395,23 @@ public class TelaJogo extends JFrame {
         painel.setOpaque(false);
         painel.setLayout(null);
 
-        JButton btnFechar = criarBotaoModal(560, 66, 32, 32);
+        // Coordenadas exatas da imagem tela_construir_defesa (720x405)
+        JButton btnFechar = criarBotaoModal(566, 62, 34, 34);
         btnFechar.addActionListener(e -> dialogo.dispose());
 
-        JButton btnVerde = criarBotaoModal(150, 134, 132, 168);
+        JButton btnVerde = criarBotaoModal(140, 128, 138, 178);
         btnVerde.addActionListener(e -> {
             dialogo.dispose();
             processarCompra(celula, 0);
         });
 
-        JButton btnPente = criarBotaoModal(294, 134, 132, 168);
+        JButton btnPente = criarBotaoModal(291, 128, 138, 178);
         btnPente.addActionListener(e -> {
             dialogo.dispose();
             processarCompra(celula, 1);
         });
 
-        JButton btnCouro = criarBotaoModal(438, 134, 132, 168);
+        JButton btnCouro = criarBotaoModal(442, 128, 138, 178);
         btnCouro.addActionListener(e -> {
             dialogo.dispose();
             processarCompra(celula, 2);
@@ -433,10 +432,6 @@ public class TelaJogo extends JFrame {
 
     public void abrirModalUpgrade(Celula celula) {
         pausarJogo();
-        if (timerLogica != null && timerLogica.isRunning()) {
-            tempoPausadoMs = System.currentTimeMillis() - inicioTurnoMs;
-            timerLogica.stop();
-        }
 
         int custoUpgrade = 75;
         String[] opcoes = {
@@ -445,14 +440,14 @@ public class TelaJogo extends JFrame {
         };
 
         int escolha = JOptionPane.showOptionDialog(
-            this,
-            "Deseja melhorar esta tartaruga?",
-            "Upgrade de Torre",
-            JOptionPane.DEFAULT_OPTION,
-            JOptionPane.QUESTION_MESSAGE,
-            null,
-            opcoes,
-            opcoes[0]
+                this,
+                "Deseja melhorar esta tartaruga?",
+                "Upgrade de Torre",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opcoes,
+                opcoes[0]
         );
 
         if (escolha == 0) {
@@ -479,7 +474,9 @@ public class TelaJogo extends JFrame {
     }
 
     private void processarCompra(Celula celula, int escolha) {
-        if (escolha == -1) return;
+        if (escolha == -1) {
+            return;
+        }
 
         int custo = (escolha == 0) ? 50 : (escolha == 1) ? 100 : 200;
         if (!jogador.gastarDinheiro(custo)) {
@@ -523,18 +520,13 @@ public class TelaJogo extends JFrame {
         painel.setOpaque(false);
         painel.setLayout(null);
 
-        JButton botaoOk = new JButton();
-        botaoOk.setBounds(160, 152, 180, 42);
-        botaoOk.setOpaque(false);
-        botaoOk.setContentAreaFilled(false);
-        botaoOk.setBorderPainted(false);
-        botaoOk.setFocusPainted(false);
-        botaoOk.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // Botao OK centralizado na placa tela_conchas_insuficientes (560x315)
+        JButton botaoOk = criarBotaoModal(184, 158, 192, 42);
         botaoOk.addActionListener(e -> dialogo.dispose());
 
         painel.add(botaoOk);
         dialogo.setContentPane(painel);
-        dialogo.setSize(520, 290);
+        dialogo.setSize(560, 315);
         dialogo.setLocationRelativeTo(this);
         dialogo.setVisible(true);
     }
@@ -542,66 +534,19 @@ public class TelaJogo extends JFrame {
     public void mostrarGameOver() {
         GerenciadorRanking ranking = new GerenciadorRanking();
         ranking.salvarPartida(jogador.getNome(), jogador.getScore(), jogador.getWaveAtual());
-        
-        if (imgDerrota == null) {
-            JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(this,
                 "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + jogador.getWaveAtual(),
                 "Fim de Jogo", JOptionPane.INFORMATION_MESSAGE);
-            voltarAoMenu();
-            return;
-        }
-
-        mostrarModalFimDeJogo(imgDerrota);
+        voltarAoMenu();
     }
 
     public void mostrarVitoria() {
         GerenciadorRanking ranking = new GerenciadorRanking();
         ranking.salvarPartida(jogador.getNome(), jogador.getScore(), jogador.getWaveAtual());
-        
-        if (imgVitoria == null) {
-            JOptionPane.showMessageDialog(this,
+        JOptionPane.showMessageDialog(this,
                 "Voce venceu a simulacao!\nScore: " + jogador.getScore() + "\nWave: " + jogador.getWaveAtual(),
                 "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
-            voltarAoMenu();
-            return;
-        }
-
-        mostrarModalFimDeJogo(imgVitoria);
-    }
-
-    private void mostrarModalFimDeJogo(Image imagem) {
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-        dialogo.setBackground(new Color(0, 0, 0, 0));
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                g.drawImage(imagem, 0, 0, getWidth(), getHeight(), this);
-            }
-        };
-        painel.setOpaque(false);
-        painel.setLayout(null);
-
-        // Botao para fechar e voltar ao menu (ao clicar fecha a tela)
-        JButton btnVoltar = new JButton();
-        btnVoltar.setBounds(0, 0, 688, 384);
-        btnVoltar.setOpaque(false);
-        btnVoltar.setContentAreaFilled(false);
-        btnVoltar.setBorderPainted(false);
-        btnVoltar.setFocusPainted(false);
-        btnVoltar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnVoltar.addActionListener(e -> {
-            dialogo.dispose();
-            voltarAoMenu();
-        });
-
-        painel.add(btnVoltar);
-        dialogo.setContentPane(painel);
-        dialogo.setSize(688, 384);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
+        voltarAoMenu();
     }
 
     private void voltarAoMenu() {
@@ -618,7 +563,9 @@ public class TelaJogo extends JFrame {
         // Calcula a posicao {colSuave, linSuave} seguindo cada celula da curva do caminho
         private double[] calcularPosicaoNoCaminho(double indiceFracionario) {
             List<int[]> caminho = mapa.getCaminho();
-            if (caminho.isEmpty()) return new double[]{0, 0};
+            if (caminho.isEmpty()) {
+                return new double[]{0, 0};
+            }
 
             if (indiceFracionario < 0) {
                 int[] inicio = caminho.get(0);
@@ -647,13 +594,13 @@ public class TelaJogo extends JFrame {
             Graphics2D g2 = (Graphics2D) g;
             g2.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_NEAREST_NEIGHBOR);
 
-            //congelar a animação suavemente durante os modais:
+            // Congela a animacao suavemente durante os modais
             double progressoTurno;
             if (timerLogica != null && !timerLogica.isRunning()) {
                 progressoTurno = Math.min(1.0, tempoPausadoMs / (double) DURACAO_TURNO_MS);
             } else {
                 progressoTurno = Math.min(1.0, (System.currentTimeMillis() - inicioTurnoMs) / (double) DURACAO_TURNO_MS);
-            }     
+            }
 
             // 1. Fundo do mapa
             if (imgFundoMapa != null) {
