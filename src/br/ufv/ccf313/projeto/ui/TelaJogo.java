@@ -12,6 +12,8 @@ import br.ufv.ccf313.projeto.model.tartaruga.TartarugaDePente;
 import br.ufv.ccf313.projeto.model.tartaruga.TartarugaVerde;
 import br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga;
 import br.ufv.ccf313.projeto.service.GerenciadorRanking;
+import br.ufv.ccf313.projeto.service.GerenciadorOndas;
+import br.ufv.ccf313.projeto.service.GerenciadorCombate;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -53,6 +55,10 @@ public class TelaJogo extends JFrame {
     private JLabel labelWave;
     private PainelTabuleiro painelTabuleiro;
 
+    // Servicos oficiais do grupo
+    private GerenciadorOndas gerenciadorOndas;
+    private GerenciadorCombate gerenciadorCombate;
+
     // Estruturas da partida
     private Queue<InimigoLixo> filaSpawn;
     private List<InimigoLixo> inimigosAtivos;
@@ -84,6 +90,8 @@ public class TelaJogo extends JFrame {
     public TelaJogo(Mapa mapa, Jogador jogador) {
         this.mapa = mapa;
         this.jogador = jogador;
+        this.gerenciadorOndas = new GerenciadorOndas();
+        this.gerenciadorCombate = new GerenciadorCombate();
         this.filaSpawn = new LinkedList<>();
         this.inimigosAtivos = new ArrayList<>();
         this.progressoCaminhoAnterior = new HashMap<>();
@@ -97,7 +105,7 @@ public class TelaJogo extends JFrame {
         configurarJanela();
         criarHUD();
         criarTabuleiro();
-        prepararWaveSimulada();
+        carregarWaveAtual();
         iniciarLoops();
     }
 
@@ -192,20 +200,14 @@ public class TelaJogo extends JFrame {
         add(painelTabuleiro, BorderLayout.CENTER);
     }
 
-    private void prepararWaveSimulada() {
-        InimigoLixo[] onda = {
-            new LixoPlastico(0, 0),
-            new LixoPlastico(0, 0),
-            new LixoGarrafa(0, 0),
-            new LixoPlastico(0, 0),
-            new LixoGarrafa(0, 0),
-            new LixoRede(0, 0),
-            new LixoGarrafa(0, 0),
-            new LixoRede(0, 0)
-        };
+    private void carregarWaveAtual() {
+        List<int[]> caminho = mapa.getCaminho();
+        int posInicialX = (!caminho.isEmpty()) ? caminho.get(0)[1] : 0;
+        int posInicialY = (!caminho.isEmpty()) ? caminho.get(0)[0] : 0;
 
-        for (InimigoLixo lixo : onda) {
-            lixo.definirCaminho(mapa.getCaminho());
+        List<InimigoLixo> inimigosDaWave = gerenciadorOndas.gerarInimigos(posInicialX, posInicialY);
+        for (InimigoLixo lixo : inimigosDaWave) {
+            lixo.definirCaminho(caminho);
             filaSpawn.add(lixo);
         }
     }
@@ -287,69 +289,51 @@ public class TelaJogo extends JFrame {
             }
         }
 
-        // 4. Tartarugas viram para o inimigo, inclinam e atacam
+        // 4. Visual: tartarugas viram e inclinam na direcao do alvo mais avancado
         for (Celula celula : mapa.getCelulasComTartaruga()) {
-            int linTorre = celula.getLinha();
-            int colTorre = celula.getColuna();
+            TorreTartaruga torre = celula.getTartaruga();
+            if (torre != null && torre.isAtiva()) {
+                List<InimigoLixo> candidatos = gerenciadorCombate.inimigosNoAlcance(torre, celula, inimigosAtivos, mapa);
+                InimigoLixo alvo = gerenciadorCombate.inimigoMaisAvancado(candidatos, mapa);
 
-            int dano = 15;
-            double alcance = 2.5;
-            String nomeTorre = celula.getTartaruga().getClass().getSimpleName();
-            if (nomeTorre.equals("TartarugaDePente")) {
-                dano = 25;
-                alcance = 3.0;
-            } else if (nomeTorre.equals("TartarugaDeCouro")) {
-                dano = 45;
-                alcance = 3.5;
-            }
+                if (alvo != null) {
+                    int dx = alvo.getPosX() - celula.getColuna();
+                    int dy = alvo.getPosY() - celula.getLinha();
 
-            for (InimigoLixo lixo : inimigosAtivos) {
-                if (!lixo.estaDestruido()) {
-                    int dx = lixo.getPosX() - colTorre;
-                    int dy = lixo.getPosY() - linTorre;
-                    double dist = Math.hypot(dx, dy);
-
-                    if (dist <= alcance) {
-                        lixo.receberDano(dano);
-
-                        if (Math.abs(dx) >= Math.abs(dy)) {
-                            direcaoTartaruga.put(celula, (dx >= 0) ? "east" : "west");
-                        } else {
-                            direcaoTartaruga.put(celula, (dy >= 0) ? "south" : "north");
-                        }
-
-                        double anguloInclinacao = (dx >= 0) ? Math.toRadians(18) : Math.toRadians(-18);
-                        inclinacaoAtaque.put(celula, anguloInclinacao);
-                        break;
+                    if (Math.abs(dx) >= Math.abs(dy)) {
+                        direcaoTartaruga.put(celula, (dx >= 0) ? "east" : "west");
+                    } else {
+                        direcaoTartaruga.put(celula, (dy >= 0) ? "south" : "north");
                     }
+
+                    double anguloInclinacao = (dx >= 0) ? Math.toRadians(18) : Math.toRadians(-18);
+                    inclinacaoAtaque.put(celula, anguloInclinacao);
                 }
             }
         }
 
-        // 5. Verifica lixos destruidos ou que chegaram ao final
-        Iterator<InimigoLixo> it = inimigosAtivos.iterator();
-        while (it.hasNext()) {
-            InimigoLixo lixo = it.next();
-            if (lixo.estaDestruido()) {
-                jogador.registrarInimigoDestruido(lixo.getRecompensa());
-                limparDadosInimigo(lixo);
-                it.remove();
-            } else if (lixo.chegouAoFim() && progressoCaminhoAtual.getOrDefault(lixo, 0.0) >= maxIndice) {
-                jogador.receberDano(lixo.getDano());
-                limparDadosInimigo(lixo);
-                it.remove();
-            }
-        }
+        // 5. Combate oficial: aplica dano, da conchas, tira vida na praia e limpa mortos
+        gerenciadorCombate.executarFaseCombateEResolucao(mapa, inimigosAtivos, jogador);
+        progressoCaminhoAnterior.keySet().retainAll(inimigosAtivos);
+        progressoCaminhoAtual.keySet().retainAll(inimigosAtivos);
+        contadorPassosRede.keySet().retainAll(inimigosAtivos);
 
         atualizarHUD();
 
-        // 6. Fim de jogo
+        // 6. Fim de jogo ou avanco de wave
         if (jogador.getVida() <= 0) {
             pararLoops();
             mostrarGameOver();
-        } else if (filaSpawn.isEmpty() && inimigosAtivos.isEmpty()) {
-            pararLoops();
-            mostrarVitoria();
+        } else if (filaSpawn.isEmpty() && gerenciadorOndas.waveCompleta(inimigosAtivos)) {
+            if (gerenciadorOndas.jogoCompleto(inimigosAtivos)) {
+                pararLoops();
+                mostrarVitoria();
+            } else {
+                gerenciadorOndas.avancarWave();
+                contadorTicks = 0;
+                carregarWaveAtual();
+                atualizarHUD();
+            }
         }
     }
 
@@ -362,7 +346,7 @@ public class TelaJogo extends JFrame {
     public void atualizarHUD() {
         labelVida.setText("Vida: " + jogador.getVida() + "   |   ");
         labelDinheiro.setText("Conchas: " + jogador.getDinheiro() + "   |   ");
-        labelWave.setText("Wave: " + jogador.getWaveAtual());
+        labelWave.setText("Wave: " + gerenciadorOndas.getWaveAtual() + "/" + gerenciadorOndas.getTotalWaves());    
     }
 
     public void abrirModalCompra(Celula celula) {
@@ -533,18 +517,18 @@ public class TelaJogo extends JFrame {
 
     public void mostrarGameOver() {
         GerenciadorRanking ranking = new GerenciadorRanking();
-        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), jogador.getWaveAtual());
+        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
         JOptionPane.showMessageDialog(this,
-                "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + jogador.getWaveAtual(),
+                "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
                 "Fim de Jogo", JOptionPane.INFORMATION_MESSAGE);
         voltarAoMenu();
     }
 
     public void mostrarVitoria() {
         GerenciadorRanking ranking = new GerenciadorRanking();
-        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), jogador.getWaveAtual());
+        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
         JOptionPane.showMessageDialog(this,
-                "Voce venceu a simulacao!\nScore: " + jogador.getScore() + "\nWave: " + jogador.getWaveAtual(),
+                "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
                 "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
         voltarAoMenu();
     }
