@@ -57,24 +57,60 @@ Florestal - MG\\[7pt]
 \newpage
 
 % =========================================================================
-% INÍCIO DO ESQUELETO DA DOCUMENTAÇÃO TÉCNICA FINAL (ITEM 3.5 DO EDITAL)
+% INÍCIO DA DOCUMENTAÇÃO TÉCNICA FINAL
 % =========================================================================
 
 \section{Visão Geral e Proposta do Sistema}
 \textit{\textbf{O que colocar:} Apresentar brevemente o problema resolvido, o objetivo do jogo (Tower Defense de conscientização ambiental com 10 ondas), as regras principais (conchas, vidas da praia, vitória/derrota) e o link do repositório no GitHub.}
 
 \section{Arquitetura do Sistema e Divisão da Equipe}
-\textit{\textbf{O que colocar:} Explicar a organização modular em pacotes (\texttt{model}, \texttt{service}, \texttt{repository}, \texttt{controller}, \texttt{view}, \texttt{util}, \texttt{test}) destacando como a separação em camadas garante alta coesão e baixo acoplamento. Incluir a tabela de divisão de responsabilidades de cada um dos 8 integrantes.}
 
-\section{Modelagem do Sistema (Diagramas)}
-\textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas atualizados que guiam a estrutura e o comportamento do sistema:}
+O sistema foi estruturado sob uma arquitetura modular em camadas, separando regras de negócio, dados, serviços e interface gráfica. Os pacotes em \texttt{src/br/ufv/ccf313/projeto} dividem-se em:
 \begin{itemize}
-    \item \textbf{Diagrama de Casos de Uso:} Representar as ações do jogador (iniciar partida, comprar/evoluir/vender torre, pausar, salvar/carregar, consultar ranking).
-    \item \textbf{Diagramas de Classes:} Apresentar as hierarquias de combate, o ciclo de jogo/interface e a camada de persistência, evidenciando associações, heranças e dependências.
+    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{Jogador}).
+    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}).
+    \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}).
+    \item \texttt{exception}: Exceções customizadas de domínio (\texttt{PosicaoInvalidaException}, \texttt{WaveInvalidaException}).
+    \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5.
 \end{itemize}
 
+A Tabela~\ref{tab:divisao_equipe} resume a divisão de responsabilidades entre os integrantes.
+
+\begin{table}[h]
+\centering
+\small
+\caption{Matriz de Responsabilidades Técnicas por Integrante}
+\label{tab:divisao_equipe}
+\begin{tabularx}{\textwidth}{l p{3.2cm} X}
+\toprule
+\textbf{Integrante} & \textbf{Módulo Principal} & \textbf{Responsabilidade Técnica} \\
+\midrule
+Bruna Lima Ribeiro & Inimigos e Sprites & Modelagem de \texttt{InimigoLixo} e subclasses, movimentação e sprites pixel art. \\
+Caroline Melo Silva & Telas e Interação & Menus, navegação, modais de confirmação e captura de eventos. \\
+Helena Santos Perez & Motor de Ondas & Orquestração de ondas (\texttt{WaveService}), fila de \textit{spawn} e dificuldade. \\
+Lethícia G. da Silva & Combate e Torres & Classes base (\texttt{Entidade}, \texttt{TorreTartaruga}), \texttt{TartarugaVerde}, motor de alcance e colisão (\texttt{CollisionService}, \texttt{GerenciadorCombate}) e resolução de dano. \\
+Marina L. X. Soares & Interface e Animação & Renderização do tabuleiro, ciclo do \texttt{Timer} e desenho de ataques diretos. \\
+Otávio Soares Pedroso & Mapa e Jogador & Grade matricial (\texttt{Mapa}), caminho do rio, slots fixos e estado do \texttt{Jogador}. \\
+Pedro Mendes Gonzaga & Persistência e Ranking & Serialização de partidas em arquivo, ranking ordenado e histórico. \\
+Tomás Viana Resende & Espécies de Torres & Subclasses avançadas (\texttt{TartarugaDeCouro}, \texttt{TartarugaDePente}) e balanceamento. \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Módulo de Combate, Detecção de Alcance e Torres}
+
+Este subsistema concentra a infraestrutura base de defensores e o motor de resolução de ataques do jogo:
+\begin{itemize}
+    \item \textbf{Camada \texttt{model}:} \texttt{Entidade.java} (abstrai coordenadas \texttt{posX}, \texttt{posY} e estado \texttt{ativa}), \texttt{TorreTartaruga.java} (define atributos de combate, teto de 3 níveis e contratos \texttt{atacar}, \texttt{evoluir} e \texttt{getCustoUpgrade}) e \texttt{TartarugaVerde.java} (espécie inicial balanceada).
+    \item \textbf{Camada \texttt{service}:} \texttt{CollisionService.java} (motor integrado ao Game Loop com cálculo contínuo via \texttt{Math.hypot}, dano direto, registro visual em \texttt{RegistroAtaque} e limpeza da rodada) e \texttt{GerenciadorCombate.java} (cálculo discreto Manhattan, identificação de células de rio e dano em área por célula).
+    \item \textbf{Integração Intermódulos:} Consulta células e trajeto em \texttt{Mapa}, aplica dano em \texttt{InimigoLixo}, atualiza conchas/vidas em \texttt{Jogador} e fornece os disparos do turno para a renderização (\texttt{g.drawLine}) na \texttt{TelaJogo}.
+\end{itemize}
+
+\section{Modelagem do Sistema (Diagramas)}
+\textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas de Casos de Uso e de Classes do sistema.}
+
 \section{Funcionalidades Implementadas (5 CRUDs Completos)}
-\textit{\textbf{O que colocar:} Detalhar cada uma das 5 funcionalidades completas exigidas pelo edital, explicando como funcionam e indicando exatamente em quais classes/pacotes estão implementadas as operações de \textbf{Create, Read, Update e Delete}:}
+\textit{\textbf{O que colocar:} Detalhar as operações de \textbf{Create, Read, Update e Delete} das 5 funcionalidades principais:}
 \begin{enumerate}
     \item \textbf{Gerenciamento de Ranking e Recordes} (\texttt{GerenciadorRanking} / \texttt{RegistroRanking})
     \item \textbf{Gerenciamento de Torres no Tabuleiro} (\texttt{LojaService} / \texttt{Mapa})
@@ -83,45 +119,66 @@ Florestal - MG\\[7pt]
     \item \textbf{Gerenciamento de Partidas Salvas} (\texttt{GerenciadorPersistencia} / \texttt{DadosPartida})
 \end{enumerate}
 
+\subsection{Subsistema de Combate, Detecção de Alcance e Resolução de Dano}
+
+O ciclo de enfrentamento opera em quatro etapas principais ao longo de cada batida do temporizador:
+\begin{enumerate}
+    \item \textbf{Detecção de Alcance e Priorização:} Em \texttt{CollisionService}, verifica-se o raio físico via $\text{dist} = \text{Math.hypot}(\Delta x, \Delta y) \le \text{alcance}$. Complementarmente, \texttt{GerenciadorCombate} utiliza distância Manhattan ($|\Delta x| + |\Delta y| \le \text{alcance}$) para mapear blocos do rio (\texttt{getCelulasRioNoAlcance}) e prioriza o lixo mais adiantado pelo maior índice na lista ordenada \texttt{mapa.getCaminho()}.
+    \item \textbf{Cadência por Velocidade e Dano em Área:} Cada torre executa até \texttt{torre.getVelocidade()} disparos por turno, redirecionando o ataque seguinte caso o alvo inicial morra antes do fim da sequência. Quando múltiplos lixos ocupam a mesma célula, \texttt{aplicarDanoEmAreaMesmaCelula} propaga o dano a todos simultaneamente.
+    \item \textbf{Registro Visual e Resolução de Turno:} Cada disparo gera um \texttt{RegistroAtaque(torre, alvo, distancia)} consumido pelo \texttt{paintComponent}. Na Etapa 4 (\texttt{processarLimpezaEResolucao}), lixos destruídos creditam conchas/score via \texttt{jogador.registrarInimigoDestruido()}, enquanto lixos que cruzam a praia descontam vidas via \texttt{jogador.receberDano()}.
+    \item \textbf{Evolução de Torres (\texttt{evoluir()}):} A \texttt{TartarugaVerde} evolui até o Nível 3 (custo de 30 conchas por upgrade), aumentando dano ($15 \rightarrow 20 \rightarrow 25$), velocidade ($2 \rightarrow 3$ no nível 2) e alcance ($2 \rightarrow 3$ no nível 3).
+\end{enumerate}
+
 \section{Aplicação dos Conceitos de Programação Orientada a Objetos}
 
-\subsection{Abstração e Herança}
 \begin{itemize}
-    \item \textbf{Hierarquia de Entidades e Defensores (\texttt{Entidade} $\rightarrow$ \texttt{TorreTartaruga}):} Explicar como a classe abstrata \texttt{Entidade} centraliza coordenadas e estado, enquanto \texttt{TorreTartaruga} define o contrato de combate especializado pelas subclasses concretas \texttt{TartarugaVerde}, \texttt{TartarugaDeCouro} e \texttt{TartarugaDePente} via \texttt{extends}.
-    \item \textbf{Hierarquia de Resíduos (\texttt{Entidade} $\rightarrow$ \texttt{InimigoLixo}):} Detalhar como \texttt{InimigoLixo} abstrai vida, velocidade e recompensa, sendo estendida por \texttt{GarrafaPet}, \texttt{RedeFantasma} e \texttt{Microplastico}.
-    \item \textbf{Interfaces (\texttt{Comparable}):} Apontar o uso da interface nativa \texttt{Comparable} em \texttt{RegistroRanking} para ordenação natural das pontuações.
-\end{itemize}
-
-\subsection{Polimorfismo, Sobrescrita (\texttt{@Override}) e Sobrecarga (\texttt{Overload})}
-\begin{itemize}
-    \item \textbf{Polimorfismo no Combate (\texttt{atacar()} e \texttt{atualizar()}):} Mostrar como o \texttt{GameLoop} e o \texttt{CollisionService} manipulam listas genéricas de \texttt{TorreTartaruga} e \texttt{InimigoLixo}, invocando comportamentos específicos em tempo de execução (como o acerto crítico da \texttt{TartarugaDePente} ou o movimento acelerado do \texttt{Microplastico}).
-    \item \textbf{Sobrecarga de Construtores:} Exemplificar os múltiplos construtores de \texttt{Entidade} (\texttt{Entidade()} e \texttt{Entidade(posX, posY)}) usados para instanciação antes e após o posicionamento no tabuleiro.
-\end{itemize}
-
-\subsection{Composição (\texttt{has-a}), Encapsulamento e Modularidade}
-\begin{itemize}
-    \item \textbf{Relações de Composição:} Destacar que \texttt{TorreTartaruga} possui uma \texttt{List<Projetil>}, \texttt{Projetil} referencia um alvo \texttt{InimigoLixo} e \texttt{Mapa} agrega as torres ativas e coordenadas do caminho.
-    \item \textbf{Encapsulamento e Baixo Acoplamento:} Demonstrar que atributos sensíveis (como saldo de conchas e vida da praia em \texttt{Jogador}) são \texttt{private}, sendo alterados exclusivamente por métodos validados na camada \texttt{service} (\texttt{LojaService}), mantendo a camada \texttt{view} desacoplada.
-\end{itemize}
-
-\subsection{Tratamento de Exceções}
-\begin{itemize}
-    \item \textbf{Exceções Customizadas de Domínio:} Explicar a criação de \texttt{PosicaoInvalidaException} e \texttt{RecursosInsuficientesException} (estendendo \texttt{Exception}), detalhando onde são lançadas (\texttt{throw} em \texttt{LojaService} e \texttt{Mapa}) e onde são capturadas (\texttt{try/catch} no \texttt{GameController}/\texttt{TelaJogoView}) para exibir mensagens claras ao jogador sem interromper o jogo.
+    \item \textbf{Abstração e Herança (\textit{is-a}):} \texttt{Entidade} e \texttt{TorreTartaruga} são classes \texttt{abstract} que impedem instanciação genérica e definem contratos obrigatórios (\texttt{atacar}, \texttt{evoluir}, \texttt{getCustoUpgrade}). A hierarquia segue $\texttt{TartarugaVerde} \rightarrow \texttt{TorreTartaruga} \rightarrow \texttt{Entidade}$, reutilizando atributos e construtores via \texttt{super(...)}.
+    \item \textbf{Polimorfismo e Sobrescrita (\texttt{@Override}):} Os serviços manipulam listas tipadas pela superclasse abstrata (\texttt{List<TorreTartaruga>} e \texttt{List<InimigoLixo>}), invocando \texttt{torre.atacar(inimigo)} e \texttt{alvo.receberDano(dano)} dinamicamente em tempo de execução. Métodos como \texttt{atacar}, \texttt{evoluir} e \texttt{toString} são sobrescritos nas subclasses.
+    \item \textbf{Sobrecarga (\textit{Overload}):} Aplicada nos construtores de \texttt{Entidade()} e \texttt{Entidade(int, int)} e nas assinaturas de \texttt{CollisionService.verificarColisoesEAtaques}, que aceita tanto \texttt{List<TorreTartaruga>} quanto o objeto \texttt{Mapa} diretamente.
+    \item \textbf{Composição (\textit{has-a}):} \texttt{RegistroAtaque} agrega referências diretas a uma \texttt{TorreTartaruga} e a um \texttt{InimigoLixo}; \texttt{CollisionService} mantém internamente a lista de disparos do turno; e \texttt{Celula} agrega opcionalmente uma torre posicionada.
+    \item \textbf{Encapsulamento e Modularidade:} Todos os atributos são \texttt{private}. A evolução de nível é protegida pelo método \texttt{protected incrementarNivel()}, e \texttt{CollisionService} expõe apenas coleções imutáveis (\texttt{Collections.unmodifiableList}) para a camada gráfica.
+    \item \textbf{Tratamento de Exceções:} Uso de programação defensiva contra referências nulas/vazias nos serviços, captura de \texttt{UnsupportedOperationException} ao limpar listas imutáveis e integração com a exceção checada \texttt{PosicaoInvalidaException} na alocação de torres no tabuleiro.
 \end{itemize}
 
 \section{Visão Geral da Interface Gráfica (GUI)}
-\textit{\textbf{O que colocar:} Inserir capturas de tela (prints) reais das principais telas do sistema funcionando (Menu Principal, Tela de Jogo em andamento, Tela de Ranking e Tela de Vitória/Derrota), descrevendo o fluxo de navegação e interação do usuário.}
+\textit{\textbf{O que colocar:} Inserir capturas de tela das principais telas do jogo e descrever o fluxo de uso.}
 
 \section{Relatório de Testes Automatizados (JUnit)}
-\textit{\textbf{O que colocar:} Descrever a suíte de testes unitários implementada, incluindo obrigatoriamente o relato textual completo de pelo menos 01 funcionalidade cobrindo os 4 pontos exigidos no item 3.6 do edital:}
+
+Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram implementados 15 testes unitários em JUnit 5 nas classes \texttt{GerenciadorCombateTest} (8 testes) e \texttt{CollisionServiceTest} (7 testes), executados via \texttt{Runner.java}.
+
 \begin{itemize}
-    \item \textbf{Partes testadas:} Classes e métodos avaliados;
-    \item \textbf{Cenários considerados:} Casos de sucesso e casos de erro/exceção;
-    \item \textbf{Resultados esperados:} O comportamento previsto para cada teste;
-    \item \textbf{Resultados obtidos:} Comprovação da aprovação dos testes no JUnit.
+    \item \textbf{Partes testadas:} Métodos de cálculo de alcance (\texttt{inimigosNoAlcance}, \texttt{calcularDistancia}, \texttt{estaNoAlcance}), seleção de alvo (\texttt{inimigoMaisAvancado}, \texttt{encontrarPrimeiroAlvoNoAlcance}), resolução de ataques (\texttt{processarCombate}, \texttt{verificarColisoesEAtaques}) e limpeza de turno (\texttt{processarLimpezaEResolucao}).
+    \item \textbf{Cenários considerados:} Alvos no limite e fora do alcance Manhattan/Euclidiano; desempate em rio em zigue-zague; múltiplos ataques por velocidade; troca de alvo quando o primeiro morre no meio do turno; dano simultâneo na mesma célula; geração de \texttt{RegistroAtaque}; crédito de conchas e dano na praia no mapa oficial $10 \times 14$.
+    \item \textbf{Resultados esperados e obtidos:} Esperava-se que todas as regras de balística, cadência, pontuação e penalidade da praia operassem sem falhas de contorno. Todos os 15 testes do módulo (somados aos demais testes do projeto, totalizando 41 testes) passaram com 100\% de sucesso.
 \end{itemize}
 
-\section{Considerações Finais e Decisões de Projeto}
-\textit{\textbf{O que colocar:} Resumir os desafios técnicos superados (como sincronização do \texttt{GameLoop}, balanceamento das ondas e persistência em arquivo texto) e os resultados alcançados pela equipe.}
+\begin{table}[h]
+\centering
+\small
+\caption{Resumo dos Casos de Teste Unitários do Módulo de Combate e Colisão}
+\label{tab:testes_combate}
+\begin{tabularx}{\textwidth}{l l X c}
+\toprule
+\textbf{Classe de Teste} & \textbf{Método Testado} & \textbf{Cenário Validado} & \textbf{Status} \\
+\midrule
+\texttt{GerenciadorCombateTest} & \texttt{testDeteccaoAlcanceManhattan} & Filtra lixos dentro ($d_1 \le 2$) e fora do alcance. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testSelecaoInimigoMaisAvancado} & Prioriza maior índice no rio em curva (zigue-zague). & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testMultiplosAtaquesPorVelocidade} & Executa $N$ ataques conforme velocidade e pontua. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testAtaqueSimultaneoMesmaCelula} & Aplica dano em área a lixos na mesma célula. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testTrocaDeAlvoNoTurno} & Redireciona ataque restante se o 1º alvo morrer. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testInimigoForaDoAlcance} & Garante imunidade a lixos fora do raio da torre. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testInimigosChegaramAoFim} & Desconta vida da praia ao cruzar o fim do rio. & OK \\
+\texttt{GerenciadorCombateTest} & \texttt{testCelulasRioNoAlcance} & Mapeia nós do rio sob cobertura da torre. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testCalcularDistanciaHypot} & Valida cálculo euclidiano exato via \texttt{Math.hypot}. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testEstaNoAlcanceEDesconsideraInativos} & Ignora inimigos destruídos (\texttt{ativa = false}). & OK \\
+\texttt{CollisionServiceTest} & \texttt{testPrioridadePrimeiroAlvo} & Seleciona o primeiro alvo ativo válido no raio. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testDanoERegistroVisual} & Aplica dano e gera \texttt{RegistroAtaque} para GUI. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testMultiplosAtaquesCollision} & Respeita cadência da torre no Game Loop. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testProcessarLimpezaEtapa4} & Credita conchas por abate e desconta vidas na praia. & OK \\
+\texttt{CollisionServiceTest} & \texttt{testIntegracaoMapaReal} & Integra slots fixos e coordenadas no mapa $10 \times 14$. & OK \\
+\bottomrule
+\end{tabularx}
+\end{table}
 
 \end{document}
