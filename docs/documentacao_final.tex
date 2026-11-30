@@ -75,8 +75,8 @@ Na partida, o jogador começa com 15 vidas na praia e 150 conchas (moeda do jogo
 
 O sistema foi estruturado sob uma arquitetura modular em camadas, separando regras de negócio, dados, serviços e interface gráfica. Os pacotes em \path{src/br/ufv/ccf313/projeto} dividem-se em:
 \begin{itemize}
-    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{Jogador}).
-    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}).
+    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula}, \texttt{Jogador}).
+    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}, \texttt{GerenciadorJogador}).
     \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}).
     \item \texttt{exception}: Exceções customizadas de domínio (\texttt{PosicaoInvalidaException}, \texttt{WaveInvalidaException}).
     \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5.
@@ -124,6 +124,15 @@ Este subsistema concentra a camada de apresentação e o fluxo de interação en
     \item \textbf{Integração Intermódulos:} Conecta as ações do usuário às classes de domínio e serviço, instanciando \texttt{Jogador} e \texttt{Mapa}, acionando \texttt{GerenciadorOndas} para o avanço e geração de inimigos, invocando \texttt{GerenciadorCombate} a cada ciclo do temporizador para resolução de ataques e danos na praia, e persistindo os resultados finais em \texttt{GerenciadorRanking}.
 \end{itemize}
 
+\subsection{Módulo de Mapa, Tabuleiro e Jogador}
+
+Este subsistema estrutura a representação espacial do campo de batalha e o gerenciamento de estado e perfil do jogador:
+\begin{itemize}
+    \item \textbf{Tabuleiro e Células (\texttt{Mapa.java}, \texttt{Celula.java}, \texttt{TipoCelula.java}):} Modela a grade matricial padrão de $10 \times 14$ células (\texttt{LINHAS\_PADRAO = 10}, \texttt{COLUNAS\_PADRAO = 14}), classificadas pelo enumerador \texttt{TipoCelula} em \texttt{LIVRE}, \texttt{OCUPADA}, \texttt{CAMINHO} e \texttt{BLOQUEADA}. Define a rota ordenada do rio em zigue-zague (24 células da entrada à saída) e os 17 pontos fixos às margens (\texttt{inicializarSlotsFixosPadrao}), validando o posicionamento de defensores via \texttt{colocarTartaruga} e \texttt{posicionarTartaruga} com lançamento de \texttt{PosicaoInvalidaException} para posições inválidas ou ocupadas.
+    \item \textbf{Estado de Partida e Perfis (\texttt{Jogador.java}, \texttt{GerenciadorJogador.java}):} A classe \texttt{Jogador} concentra os atributos temporários da partida (\texttt{VIDA\_PADRAO = 15}, \texttt{DINHEIRO\_PADRAO = 150}, \texttt{score} e \texttt{waveAtual}) e os dados persistentes de perfil (\texttt{nome}, \texttt{totalVitorias}, \texttt{totalDerrotas}, \texttt{conchasAcumuladas} e \texttt{tituloPerfil}), com serialização em texto via \texttt{toArquivo()} e \texttt{fromArquivo()}. O serviço \texttt{GerenciadorJogador} provê as operações completas de CRUD e persistência em \path{data/jogadores.txt}.
+    \item \textbf{Integração Intermódulos:} Fornece a lista ordenada de coordenadas (\texttt{getCaminho()}) e os slots ocupados (\texttt{getCelulasComTartaruga()}) para a movimentação de \texttt{InimigoLixo} e o cálculo de alcance em \texttt{GerenciadorCombate} e \texttt{CollisionService}, além de receber créditos de abate, gastos de compra/upgrade e danos na praia acionados pela \texttt{TelaJogo}.
+\end{itemize}
+
 \section{Modelagem do Sistema (Diagramas)}
 A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagramas.drawio}, contemplando o Diagrama de Casos de Uso e os Diagramas de Classes das camadas de domínio, serviço e interface.
 
@@ -147,7 +156,13 @@ A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagram
         \item \textit{Delete:} venda da torre via \texttt{TelaJogo.processarVenda} e \texttt{Mapa.removerTartaruga}, liberando a célula e reembolsando 70\% do total investido (\texttt{getValorVenda()}).
     \end{itemize}
 
-    \item \textbf{Gerenciamento de Jogador e Perfis:} \textit{\textbf{[Pendente]} A classe \texttt{Jogador} já controla o estado da partida em memória (nome, vidas, conchas, score e onda atual). Falta concluir e documentar o CRUD persistente de perfis de jogador.}
+    \item \textbf{Gerenciamento de Jogador e Perfis (Concluído):} Implementado em \texttt{Jogador} e \texttt{GerenciadorJogador}, mantendo o controle de estado em partida e adicionando persistência de perfis em \path{data/jogadores.txt}.
+    \begin{itemize}
+        \item \textit{Create:} cadastro de novo perfil com verificação de duplicidade (\texttt{GerenciadorJogador.criarPerfil});
+        \item \textit{Read:} busca individual por nome (\texttt{buscarPerfil}), listagem completa (\texttt{listarPerfis}), contagem (\texttt{totalPerfis}) e carregamento do arquivo (\texttt{carregarDoArquivo});
+        \item \textit{Update:} edição do título de exibição (\texttt{atualizarTitulo}), renomeação de perfil (\texttt{atualizarNome}) e registro de vitórias, derrotas e conchas acumuladas ao fim das partidas (\texttt{registrarResultadoPartida});
+        \item \textit{Delete:} remoção individual de perfil (\texttt{removerPerfil}) e limpeza completa dos perfis (\texttt{limparTodosPerfis}), com gravação automática em arquivo (\texttt{salvarNoArquivo}).
+    \end{itemize}
 
     \item \textbf{Gerenciamento de Ondas de Resíduos:} \textit{\textbf{[Pendente]} O serviço \texttt{GerenciadorOndas} já gera ondas progressivas e verifica a conclusão de cada fase. Falta concluir e documentar o CRUD completo de configuração/remoção de ondas.}
 
@@ -250,7 +265,8 @@ Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram i
 Adicionalmente, foram validados os testes unitários dos demais módulos concluídos:
 \begin{itemize}
     \item \textbf{Gerenciamento de Torres no Tabuleiro (\texttt{TorreTartarugaTest}):} valida o ciclo completo de compra e posicionamento em slot livre, leitura de atributos, evolução até o nível máximo (3) sem ultrapassar o limite, e venda com remoção da célula e reembolso de 70\% do valor investido por espécie.
-    \item \textbf{Ranking e Jogador (\texttt{GerenciadorRankingTest} e \texttt{JogadorTest}):} validam todas as operações CRUD de ranking e a gestão de vidas, conchas e pontuação do jogador.
+    \item \textbf{Ranking e Jogador (\texttt{GerenciadorRankingTest} e \texttt{JogadorTest}):} validam as operações CRUD de ranking e a gestão de vidas, conchas, pontuação e ondas do jogador.
+    \item \textbf{Mapa e Tabuleiro (\texttt{MapaTest}):} valida a inicialização da grade padrão ($10 \times 14$), o posicionamento e remoção de torres em slots fixos e o bloqueio de células de caminho ou cenário inacessível com \texttt{PosicaoInvalidaException}.
 \end{itemize}
 
 \textit{\textbf{[Pendente]} Incluir o relato dos testes dos CRUDs de Jogador/Perfis, Ondas e Save Game quando finalizados.}
