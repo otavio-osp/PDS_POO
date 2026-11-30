@@ -3,7 +3,7 @@ package br.ufv.ccf313.projeto.model.tartaruga;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 
 // Tartaruga Verde: custo baixo, stats medianos, evolucao balanceada
-// Nivel 1 (base): Custo 50, Dano 15, Alcance 2, Velocidade 2
+// Nivel 1: Custo 50, Dano 15, Alcance 2, Velocidade 2
 // Nivel 2:        +5 dano, +1 velocidade
 // Nivel 3:        +5 dano, +1 alcance
 public class TartarugaVerde extends TorreTartaruga {
