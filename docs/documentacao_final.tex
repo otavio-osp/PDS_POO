@@ -11,6 +11,8 @@
 \usepackage{tikz}
 \usetikzlibrary{arrows.meta}
 \usepackage{hyperref}
+\usepackage{graphicx}
+\usepackage{float}
 \hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{7pt}
@@ -106,6 +108,16 @@ Este subsistema concentra a infraestrutura base de defensores e o motor de resol
     \item \textbf{Integração Intermódulos:} Consulta células e trajeto em \texttt{Mapa}, aplica dano em \texttt{InimigoLixo}, atualiza conchas/vidas em \texttt{Jogador} e fornece os disparos do turno para a renderização (\texttt{g.drawLine}) na \texttt{TelaJogo}.
 \end{itemize}
 
+\subsection{Módulo de Interface Gráfica, Navegação e Interação com o Usuário}
+
+Este subsistema concentra a camada de apresentação e o fluxo de interação entre o jogador e o motor de regras do jogo, desenvolvido integralmente em Java Swing dentro do pacote \texttt{ui}:
+\begin{itemize}
+    \item \textbf{Tela Inicial e Animação de Menu (\texttt{TelaPrincipal.java}):} Implementa o menu principal (\textit{Turtle Defence}) com fundo animado em pixel art via \texttt{javax.swing.Timer}, alternando ciclicamente entre três quadros (\texttt{menu\_fundo\_1\_ofc} a \texttt{menu\_fundo\_3\_ofc}) para simular o movimento contínuo das ondas na areia. Possui campo transparente alinhado à arte (\texttt{JTextField}) para captura do nome do jogador, validação com janela modal customizada (\texttt{JDialog}) e botões invisíveis mapeados sobre as placas gráficas para iniciar a partida, consultar o ranking ou encerrar a aplicação.
+    \item \textbf{Tabuleiro Principal e Ciclo de Jogo (\texttt{TelaJogo.java}):} Gerencia a janela da partida ($896 \times 704$ pixels), exibindo o painel superior de status em tempo real (vidas da praia, saldo de conchas e progresso das ondas) e renderizando o mapa, as tartarugas defensoras, os resíduos marinhos e os disparos via sobrescrita de \texttt{paintComponent(Graphics)}. Captura eventos de clique do mouse (\texttt{MouseAdapter}) para seleção de células livres na areia, abertura do menu contextual de compra de espécies (\texttt{TartarugaVerde}, \texttt{TartarugaDeCouro} e \texttt{TartarugaDePente}), evolução de torres e confirmação de saída durante a partida.
+    \item \textbf{Histórico de Partidas e Encerramento (\texttt{TelaHistorico.java}):} Apresenta a tabela de classificação geral ordenada por pontuação e ondas sobrevividas, além de gerenciar as telas modais de vitória e derrota ao término da partida, permitindo retornar ao menu inicial ou iniciar um novo desafio.
+    \item \textbf{Integração Intermódulos:} Conecta as ações do usuário às classes de domínio e serviço, instanciando \texttt{Jogador} e \texttt{Mapa}, acionando \texttt{GerenciadorOndas} para o avanço e geração de inimigos, invocando \texttt{GerenciadorCombate} a cada ciclo do temporizador para resolução de ataques e danos na praia, e persistindo os resultados finais em \texttt{GerenciadorRanking}.
+\end{itemize}
+
 \section{Modelagem do Sistema (Diagramas)}
 \textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas de Casos de Uso e de Classes do sistema.}
 
@@ -141,7 +153,38 @@ O ciclo de enfrentamento opera em quatro etapas principais ao longo de cada bati
 \end{itemize}
 
 \section{Visão Geral da Interface Gráfica (GUI)}
-\textit{\textbf{O que colocar:} Inserir capturas de tela das principais telas do jogo e descrever o fluxo de uso.}
+
+A interface gráfica do sistema foi projetada com identidade visual em \textit{pixel art}, priorizando navegação intuitiva e resposta visual imediata às ações do jogador. O fluxo de utilização estrutura-se nas seguintes telas:
+
+\subsection{Menu Inicial e Identificação (\texttt{TelaPrincipal})}
+Ao iniciar a aplicação pela classe \texttt{Main}, o usuário visualiza a tela inicial animada com o movimento contínuo das marés. Para acessar a partida, deve preencher seu nome no campo integrado à placa central e clicar em \textbf{Jogar}. Caso o campo esteja vazio, um diálogo modal gráfico alerta sobre a obrigatoriedade da identificação. A partir dessa tela também é possível acessar diretamente o histórico de recordes (\textbf{Ver Ranking}) ou encerrar a aplicação (\textbf{Sair}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{print_menu.png}
+    \caption{Tela inicial (\texttt{TelaPrincipal}) com animação de ondas e campo de identificação do jogador.}
+    \label{fig:tela_principal}
+\end{figure}
+
+\subsection{Tabuleiro da Partida e Combate (\texttt{TelaJogo})}
+Iniciada a partida, o jogador visualiza o mapa costeiro dividido entre o leito do rio e os espaços demarcados na areia, acompanhado da barra superior de status em tempo real (vidas da praia, saldo de conchas e indicador de ondas de 1 a 4). Ao clicar sobre uma célula livre (\texttt{Celula.LIVRE}), exibe-se a interface de seleção de defensores com os respectivos custos em conchas para posicionar novas tartarugas; clicar sobre uma torre já posicionada permite realizar sua evolução de nível. Durante a onda, os resíduos avançam pelo trajeto aquático enquanto as tartarugas disparam automaticamente contra os alvos no alcance, exibindo feedback visual dos ataques.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{print_jogo.png}
+    \caption{Tabuleiro principal (\texttt{TelaJogo}) durante o combate contra os resíduos marinhos.}
+    \label{fig:tela_jogo}
+\end{figure}
+
+\subsection{Encerramento e Histórico de Partidas (\texttt{TelaHistorico})}
+Ao concluir todas as 4 ondas com vidas restantes (vitória) ou ter a praia totalmente atingida pelos resíduos (derrota), o sistema exibe a tela modal de resultado final, registra automaticamente o desempenho do jogador e disponibiliza a consulta à tabela de classificação ordenada na \texttt{TelaHistorico}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.72\textwidth]{print_ranking.png}
+    \caption{Tela de histórico e classificação geral (\texttt{TelaHistorico}).}
+    \label{fig:tela_historico}
+\end{figure}
 
 \section{Relatório de Testes Automatizados (JUnit)}
 
