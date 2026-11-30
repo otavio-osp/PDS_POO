@@ -1,5 +1,7 @@
 package br.ufv.ccf313.projeto.service;
 
+import br.ufv.ccf313.projeto.exception.PosicaoInvalidaException;
+import br.ufv.ccf313.projeto.exception.WaveInvalidaException;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 import br.ufv.ccf313.projeto.model.inimigo.LixoGarrafa;
 import br.ufv.ccf313.projeto.model.inimigo.LixoPlastico;
@@ -7,59 +9,86 @@ import br.ufv.ccf313.projeto.model.inimigo.LixoRede;
 import java.util.ArrayList;
 import java.util.List;
 
-// HELENA: controla as ondas de inimigos do jogo.
-// Decide quantos e quais inimigos aparecem em cada wave,
-// aplica os busts progressivos e verifica quando a wave terminou.
+/**
+ * controla as 4 ondas de lixo, dificuldade e reinicio da onda atual
+ *
+ * @author Helena Santos Perez
+ */
 public class GerenciadorOndas {
 
     private int waveAtual;
-    private static final int TOTAL_WAVES = 4; 
+    private static final int TOTAL_WAVES = 4;
 
     public GerenciadorOndas() {
         this.waveAtual = 1;
     }
 
-    // Avanca para a proxima wave.
-    // Chamado quando a wave atual e concluida (todos inimigos destruidos ou passaram).
-    // Chamado pela logica principal do jogo (Carol/GameLoop).
-    public void avancarWave() {
+    // avanca para a proxima wave e barra se ja estiver na ultima (update)
+    public void avancarWave() throws WaveInvalidaException {
+        if (waveAtual >= TOTAL_WAVES) {
+            throw new WaveInvalidaException("O jogo ja atingiu a ultima wave (" + TOTAL_WAVES + ").");
+        }
         this.waveAtual++;
     }
 
-    // Gera a lista de inimigos para a wave atual.
-    // HELENA: definir a composicao de cada wave (quais tipos e quantidades).
-    // Por agora, a logica e simples: aumenta a quantidade a cada wave.
-    // Mais tarde pode adicionar aleatoriedade de tipos.
-    public List<InimigoLixo> gerarInimigos(int posInicialX, int posInicialY) {
+    // gera os lixos da wave atual com dificuldade escalonada (create)
+    public List<InimigoLixo> gerarInimigos(int posInicialX, int posInicialY)
+            throws WaveInvalidaException, PosicaoInvalidaException {
+        if (waveAtual < 1 || waveAtual > TOTAL_WAVES) {
+            throw new WaveInvalidaException("Numero de wave invalido: " + waveAtual);
+        }
+        if (posInicialX < 0 || posInicialY < 0) {
+            throw new PosicaoInvalidaException("Coordenada inicial negativa para spawn de lixo.");
+        }
+
         List<InimigoLixo> inimigos = new ArrayList<>();
-        int quantidade = waveAtual * 3; // HELENA: ajustar formula de quantidade
+        // wave 1: 10 | wave 2: 14 | wave 3: 18 | wave 4: 22 lixos
+        int quantidade = 6 + (waveAtual * 4);
 
         for (int i = 0; i < quantidade; i++) {
-            // HELENA: definir a distribuicao de tipos por wave
-            // Por agora, distribui ciclicamente entre os 3 tipos
-            int tipo = i % 3;
-            if (tipo == 0) inimigos.add(new LixoPlastico(posInicialX, posInicialY));
-            else if (tipo == 1) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
-            else inimigos.add(new LixoRede(posInicialX, posInicialY));
+            if (waveAtual == 1) {
+                if (i % 3 == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
+                else inimigos.add(new LixoPlastico(posInicialX, posInicialY));
+            } else if (waveAtual == 2) {
+                int tipo = i % 4;
+                if (tipo == 0) inimigos.add(new LixoPlastico(posInicialX, posInicialY));
+                else if (tipo == 1 || tipo == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
+                else inimigos.add(new LixoRede(posInicialX, posInicialY));
+            } else if (waveAtual == 3) {
+                int tipo = i % 3;
+                if (tipo == 0) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
+                else if (tipo == 1) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                else inimigos.add(new LixoPlastico(posInicialX, posInicialY));
+            } else {
+                // onda 4 (final): mais redes e garrafas resistentes
+                if (i % 2 == 0) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                else inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
+            }
         }
 
         aplicarBustDeWave(inimigos);
         return inimigos;
     }
 
-    // Aplica o bust (melhoria progressiva) nos inimigos de acordo com a wave atual.
-    // HELENA: definir os valores de bonus de vida e velocidade por wave.
-    // A cada wave os inimigos ficam mais fortes.
+    // aumenta vida e velocidade conforme a wave sobe
     private void aplicarBustDeWave(List<InimigoLixo> inimigos) {
-        int bonusVida = (waveAtual - 1) * 10;      // HELENA: ajustar formula
-        int bonusVelocidade = (waveAtual - 1) / 3; // HELENA: ajustar formula
+        int bonusVida = (waveAtual - 1) * 25;
+        int bonusVelocidade = (waveAtual >= 2) ? 1 : 0;
         for (InimigoLixo inimigo : inimigos) {
             inimigo.aplicarBustDeWave(bonusVida, bonusVelocidade);
         }
     }
 
-    // Retorna true se todos os inimigos da wave foram destruidos ou passaram.
-    // Chamado a cada ciclo para saber quando iniciar a proxima wave.
+    // apaga a tentativa perdida da onda atual e recria so ela, sem voltar pro comeco (delete)
+    public List<InimigoLixo> reiniciarOndaAtual(List<InimigoLixo> inimigosAtivos, int posInicialX, int posInicialY)
+            throws WaveInvalidaException, PosicaoInvalidaException {
+        if (inimigosAtivos != null) {
+            inimigosAtivos.clear();
+        }
+        return gerarInimigos(posInicialX, posInicialY);
+    }
+
+    // verifica se todos os lixos da wave acabaram (read)
     public boolean waveCompleta(List<InimigoLixo> inimigos) {
         for (InimigoLixo inimigo : inimigos) {
             if (!inimigo.estaDestruido() && inimigo.isAtiva()) return false;
@@ -67,7 +96,7 @@ public class GerenciadorOndas {
         return true;
     }
 
-    // Retorna true se o jogo chegou na ultima wave e ela foi completada.
+    // verifica se chegou na onda 4 e completou tudo
     public boolean jogoCompleto(List<InimigoLixo> inimigos) {
         return waveAtual >= TOTAL_WAVES && waveCompleta(inimigos);
     }
