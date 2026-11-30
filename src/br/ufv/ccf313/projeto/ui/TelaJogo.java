@@ -88,6 +88,9 @@ public class TelaJogo extends JFrame {
     private Image imgAvisoConchas;
     private Image imgConstruirDefesa;
     private Image imgUpgradeTartaruga;
+    private Image imgDerrota;
+    private Image imgVitoriaOnda;
+    private Image imgVitoriaTodas;
 
     // Sprites dos lixos (normal e vermelho)
     private Image imgPlastico, imgPlasticoVermelha;
@@ -143,6 +146,9 @@ public class TelaJogo extends JFrame {
         imgAvisoConchas = carregarImagem(base + "telas_auxiliares/tela_conchas_insuficientes.png");
         imgConstruirDefesa = carregarImagem(base + "telas_auxiliares/tela_construir_defesa.png");
         imgUpgradeTartaruga = carregarImagem(base + "telas_auxiliares/tela_upgrade_tartaruga.png");
+        imgDerrota = carregarImagem(base + "telas_auxiliares/tela_derrota.png");
+        imgVitoriaOnda = carregarImagem(base + "telas_auxiliares/tela_vitoria.png");
+        imgVitoriaTodas = carregarImagem(base + "telas_auxiliares/tela_vitoria_todas_waves.png");
 
         imgPlastico = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24.png");
         imgPlasticoVermelha = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24_vermelha.png");
@@ -207,6 +213,15 @@ public class TelaJogo extends JFrame {
         btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSalvar.addActionListener(e -> salvarJogo());
         hud.add(btnSalvar);
+
+        JButton btnInterromper = new JButton("Interromper");
+        btnInterromper.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnInterromper.setBackground(new Color(140, 45, 45));
+        btnInterromper.setForeground(Color.WHITE);
+        btnInterromper.setFocusPainted(false);
+        btnInterromper.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnInterromper.addActionListener(e -> interromperPartida());
+        hud.add(btnInterromper);
 
         add(hud, BorderLayout.NORTH);
     }
@@ -373,21 +388,14 @@ public class TelaJogo extends JFrame {
                 try {
                     int waveConcluida = gerenciadorOndas.getWaveAtual();
 
-                    pararLoops();
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "VITÓRIAAAA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
-                            "Wave Concluída!",
-                            JOptionPane.INFORMATION_MESSAGE
-                    );
+                    exibirModalVitoriaWave(waveConcluida);
 
                     gerenciadorOndas.avancarWave();
                     contadorTicks = 0;
                     carregarWaveAtual();
                     atualizarHUD();
 
-                    iniciarLoops(); // <-- se o VS Code sublinhar em vermelho, troque pelo nome do seu timer (ex: timerJogo.start())
+                    iniciarLoops();
                 } catch (WaveInvalidaException e) {
                     pararLoops();
                     JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao avançar wave", JOptionPane.ERROR_MESSAGE);
@@ -677,12 +685,30 @@ public class TelaJogo extends JFrame {
         }
     }
 
+    private void interromperPartida() {
+        pausarJogo();
+
+        int conf = JOptionPane.showConfirmDialog(
+                this,
+                "Deseja realmente interromper o jogo e voltar ao menu inicial?\n"
+                + "A pontuacao atual (" + jogador.getScore() + " pts na Wave " + gerenciadorOndas.getWaveAtual() + ") sera salva no ranking como derrota.",
+                "Interromper Partida",
+                JOptionPane.YES_NO_OPTION,
+                JOptionPane.WARNING_MESSAGE
+        );
+
+        if (conf == JOptionPane.YES_OPTION) {
+            pararLoops();
+            registrarRanking();
+            voltarAoMenu();
+        } else {
+            retomarJogo();
+        }
+    }
+
     public void mostrarGameOver() {
-        registrarRanking();
-        JOptionPane.showMessageDialog(this,
-                "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
-                "Fim de Jogo", JOptionPane.INFORMATION_MESSAGE);
-        voltarAoMenu();
+        pararLoops();
+        exibirModalDerrotaWave();
     }
 
     public void mostrarVitoria() {
@@ -1013,27 +1039,152 @@ public class TelaJogo extends JFrame {
         }
     }
 
-    private void exibirModalDerrotaWave() {
-    Object[] opcoes = { "Excluir Wave e Tentar Novamente", "Voltar para Tela de Início" };
+    private void exibirModalVitoriaWave(int waveConcluida) {
+        pararLoops();
 
-    int escolha = JOptionPane.showOptionDialog(
-            this,
-            "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\n"
-            + "O que deseja fazer?",
-            "Derrota na Wave",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.ERROR_MESSAGE,
-            null,
-            opcoes,
-            opcoes[0]
-    );
+        if (imgVitoriaOnda == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "VITÓRIA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
+                    "Wave Concluída",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
 
-    if (escolha == JOptionPane.YES_OPTION) {
-        reiniciarWaveAtual();
-    } else {
-        voltarParaTelaInicio();
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.drawImage(imgVitoriaOnda, 0, 0, getWidth(), getHeight(), this);
+
+                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
+                g2.setColor(new Color(255, 240, 200));
+                String msg1 = "WAVE " + waveConcluida + " CONCLUÍDA!";
+                g2.drawString(msg1, (getWidth() - g2.getFontMetrics().stringWidth(msg1)) / 2, 170);
+
+                g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+                g2.setColor(new Color(230, 230, 230));
+                String msg2 = "Score Atual: " + jogador.getScore() + " pontos";
+                g2.drawString(msg2, (getWidth() - g2.getFontMetrics().stringWidth(msg2)) / 2, 205);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        JButton btnContinuar = new JButton("Próxima Onda >>");
+        btnContinuar.setBounds(190, 245, 220, 44);
+        btnContinuar.setFont(new Font("SansSerif", Font.BOLD, 14));
+        btnContinuar.setBackground(new Color(40, 95, 60));
+        btnContinuar.setForeground(Color.WHITE);
+        btnContinuar.setFocusPainted(false);
+        btnContinuar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 2));
+        btnContinuar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnContinuar.addActionListener(e -> dialogo.dispose());
+
+        painel.add(btnContinuar);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(600, 340);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
     }
-}
+
+    private void exibirModalDerrotaWave() {
+        pararLoops();
+
+        final boolean[] tentarNovamente = {false};
+
+        if (imgDerrota == null) {
+            Object[] opcoes = { "Tentar Novamente", "Voltar ao Menu" };
+            int escolha = JOptionPane.showOptionDialog(
+                    this,
+                    "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\nScore: " + jogador.getScore(),
+                    "Fim de Jogo",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.ERROR_MESSAGE,
+                    null,
+                    opcoes,
+                    opcoes[0]
+            );
+            if (escolha == JOptionPane.YES_OPTION) {
+                reiniciarWaveAtual();
+            } else {
+                voltarParaTelaInicio();
+            }
+            return;
+        }
+
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.drawImage(imgDerrota, 0, 0, getWidth(), getHeight(), this);
+
+                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
+                g2.setColor(new Color(255, 120, 120));
+                String msg1 = "DERROTA NA WAVE " + gerenciadorOndas.getWaveAtual();
+                g2.drawString(msg1, (getWidth() - g2.getFontMetrics().stringWidth(msg1)) / 2, 170);
+
+                g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+                g2.setColor(Color.WHITE);
+                String msg2 = "Score Final: " + jogador.getScore() + " pontos";
+                g2.drawString(msg2, (getWidth() - g2.getFontMetrics().stringWidth(msg2)) / 2, 205);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        JButton btnTentar = new JButton("Tentar Novamente");
+        btnTentar.setBounds(70, 245, 210, 44);
+        btnTentar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnTentar.setBackground(new Color(40, 95, 60));
+        btnTentar.setForeground(Color.WHITE);
+        btnTentar.setFocusPainted(false);
+        btnTentar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnTentar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnTentar.addActionListener(e -> {
+            tentarNovamente[0] = true;
+            dialogo.dispose();
+        });
+        painel.add(btnTentar);
+
+        JButton btnMenu = new JButton("Voltar ao Menu");
+        btnMenu.setBounds(320, 245, 210, 44);
+        btnMenu.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnMenu.setBackground(new Color(130, 40, 40));
+        btnMenu.setForeground(Color.WHITE);
+        btnMenu.setFocusPainted(false);
+        btnMenu.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnMenu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnMenu.addActionListener(e -> {
+            tentarNovamente[0] = false;
+            dialogo.dispose();
+        });
+        painel.add(btnMenu);
+
+        dialogo.setContentPane(painel);
+        dialogo.setSize(600, 340);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+
+        if (tentarNovamente[0]) {
+            reiniciarWaveAtual();
+        } else {
+            voltarParaTelaInicio();
+        }
+    }
 
     private void reiniciarWaveAtual() {
         try {
