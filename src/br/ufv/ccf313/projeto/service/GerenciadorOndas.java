@@ -123,4 +123,11 @@ public class GerenciadorOndas {
 
     public int getWaveAtual() { return waveAtual; }
     public int getTotalWaves() { return TOTAL_WAVES; }
+
+    public void setWaveAtual(int waveAtual) throws WaveInvalidaException {
+        if (waveAtual < 1 || waveAtual > TOTAL_WAVES) {
+            throw new WaveInvalidaException("Wave invalida: " + waveAtual + ". Deve estar entre 1 e " + TOTAL_WAVES + ".");
+        }
+        this.waveAtual = waveAtual;
+    }
 }

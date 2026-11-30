@@ -16,6 +16,7 @@ import br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga;
 import br.ufv.ccf313.projeto.service.GerenciadorRanking;
 import br.ufv.ccf313.projeto.service.GerenciadorOndas;
 import br.ufv.ccf313.projeto.service.GerenciadorCombate;
+import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -94,6 +95,13 @@ public class TelaJogo extends JFrame {
         this.mapa = mapa;
         this.jogador = jogador;
         this.gerenciadorOndas = new GerenciadorOndas();
+        if (jogador.getWaveAtual() > 1) {
+            try {
+                this.gerenciadorOndas.setWaveAtual(jogador.getWaveAtual());
+            } catch (WaveInvalidaException e) {
+                System.err.println("Aviso ao definir wave salva: " + e.getMessage());
+            }
+        }
         this.gerenciadorCombate = new GerenciadorCombate();
         this.filaSpawn = new LinkedList<>();
         this.inimigosAtivos = new ArrayList<>();
@@ -177,6 +185,16 @@ public class TelaJogo extends JFrame {
         hud.add(labelVida);
         hud.add(labelDinheiro);
         hud.add(labelWave);
+
+        JButton btnSalvar = new JButton("Salvar Jogo");
+        btnSalvar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnSalvar.setBackground(new Color(45, 90, 60));
+        btnSalvar.setForeground(Color.WHITE);
+        btnSalvar.setFocusPainted(false);
+        btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnSalvar.addActionListener(e -> salvarJogo());
+        hud.add(btnSalvar);
+
         add(hud, BorderLayout.NORTH);
     }
 
@@ -612,6 +630,60 @@ public class TelaJogo extends JFrame {
     private void voltarAoMenu() {
         new TelaPrincipal().setVisible(true);
         this.dispose();
+    }
+
+    private void salvarJogo() {
+        pausarJogo();
+
+        String slot = JOptionPane.showInputDialog(
+                this,
+                "Digite o nome para o slot de save:",
+                "Salvar Jogo",
+                JOptionPane.QUESTION_MESSAGE
+        );
+
+        if (slot == null || slot.trim().isEmpty()) {
+            retomarJogo();
+            return;
+        }
+
+        // Atualiza o waveAtual do jogador antes de salvar
+        jogador.setWaveAtual(gerenciadorOndas.getWaveAtual());
+
+        GerenciadorSaveGame saveGame = new GerenciadorSaveGame();
+
+        if (saveGame.existePartida(slot.trim())) {
+            int confirmacao = JOptionPane.showConfirmDialog(
+                    this,
+                    "Ja existe um save no slot '" + slot.trim() + "'. Deseja sobrescrever?",
+                    "Save ja existe",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE
+            );
+            if (confirmacao != JOptionPane.YES_OPTION) {
+                retomarJogo();
+                return;
+            }
+        }
+
+        boolean salvo = saveGame.salvarNovaPartida(slot.trim(), jogador);
+        if (salvo) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Partida salva com sucesso no slot '" + slot.trim() + "'!",
+                    "Jogo Salvo",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+        } else {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "Nao foi possivel salvar a partida. Tente novamente.",
+                    "Erro ao Salvar",
+                    JOptionPane.ERROR_MESSAGE
+            );
+        }
+
+        retomarJogo();
     }
 
     private class PainelTabuleiro extends JPanel {

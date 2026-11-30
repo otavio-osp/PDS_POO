@@ -103,6 +103,22 @@ public class TelaPrincipal extends JFrame {
         btnSair.addActionListener(e -> System.exit(0));
         painel.add(btnSair);
 
+        // Botao CARREGAR JOGO (canto superior direito)
+        JButton btnCarregar = new JButton("Carregar Jogo");
+        btnCarregar.setBounds(585, 20, 185, 38);
+        btnCarregar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnCarregar.setBackground(new Color(31, 61, 46));
+        btnCarregar.setForeground(new Color(220, 200, 163));
+        btnCarregar.setFocusPainted(false);
+        btnCarregar.setBorder(javax.swing.BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnCarregar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCarregar.addActionListener(e -> {
+            pararAnimacao();
+            new TelaSaveGame().setVisible(true);
+            this.dispose();
+        });
+        painel.add(btnCarregar);
+
         setContentPane(painel);
         iniciarAnimacaoOndas(painel);
     }

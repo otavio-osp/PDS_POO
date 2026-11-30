@@ -63,6 +63,19 @@ public class Jogador {
         this.tituloPerfil = "Novato";
     }
 
+    // Construtor completo para restaurar estado de partida salva
+    public Jogador(String nome, int vidaInicial, int dinheiroInicial, int scoreInicial, int waveAtualInicial) {
+        this(nome, vidaInicial, dinheiroInicial);
+        if (scoreInicial < 0) {
+            throw new IllegalArgumentException("Score nao pode ser negativo.");
+        }
+        if (waveAtualInicial < 1) {
+            throw new IllegalArgumentException("Wave atual nao pode ser menor que 1.");
+        }
+        this.score = scoreInicial;
+        this.waveAtual = waveAtualInicial;
+    }
+
     // Construtor completo usado ao carregar do arquivo
     public Jogador(String nome, int totalVitorias, int totalDerrotas,
                    int conchasAcumuladas, String tituloPerfil) {
@@ -87,6 +100,14 @@ public class Jogador {
             this.score += recompensa;
             this.dinheiro += recompensa;
         }
+    }
+
+    // Restaura a vida do jogador para um valor especifico (ex: reinicio de wave ou carregamento)
+    public void restaurarVida(int novaVida) {
+        if (novaVida < 0) {
+            throw new IllegalArgumentException("Vida nao pode ser negativa.");
+        }
+        this.vida = novaVida;
     }
 
     // Aplica dano ao jogador
@@ -179,6 +200,34 @@ public class Jogador {
     public void setTituloPerfil(String tituloPerfil) {
         this.tituloPerfil = (tituloPerfil != null && !tituloPerfil.trim().isEmpty())
                 ? tituloPerfil.trim() : "Novato";
+    }
+
+    public void setVida(int vida) {
+        if (vida < 0) {
+            throw new IllegalArgumentException("Vida nao pode ser negativa.");
+        }
+        this.vida = vida;
+    }
+
+    public void setDinheiro(int dinheiro) {
+        if (dinheiro < 0) {
+            throw new IllegalArgumentException("Dinheiro nao pode ser negativo.");
+        }
+        this.dinheiro = dinheiro;
+    }
+
+    public void setScore(int score) {
+        if (score < 0) {
+            throw new IllegalArgumentException("Score nao pode ser negativo.");
+        }
+        this.score = score;
+    }
+
+    public void setWaveAtual(int waveAtual) {
+        if (waveAtual < 1) {
+            throw new IllegalArgumentException("Wave atual nao pode ser menor que 1.");
+        }
+        this.waveAtual = waveAtual;
     }
 
     // Converte para formato de arquivo (nome;vitorias;derrotas;conchas;titulo)

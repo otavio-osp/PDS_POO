@@ -10,6 +10,7 @@ public class Runner {
 
     public static void main(String[] args) {
         List<Class<?>> testClasses = List.of(
+            GerenciadorSaveGameTest.class,
             GerenciadorRankingTest.class,
             GerenciadorCombateTest.class,
             MapaTest.class,
