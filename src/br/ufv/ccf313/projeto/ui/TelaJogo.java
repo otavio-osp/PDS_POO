@@ -1056,6 +1056,9 @@ public class TelaJogo extends JFrame {
         dialogo.setUndecorated(true);
         dialogo.setBackground(new Color(0, 0, 0, 0));
 
+        final String textoScore = String.valueOf(jogador.getScore());
+        final String textoWave = waveConcluida + "/" + gerenciadorOndas.getTotalWaves();
+
         JPanel painel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -1064,33 +1067,23 @@ public class TelaJogo extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.drawImage(imgVitoriaOnda, 0, 0, getWidth(), getHeight(), this);
 
+                // Preenche os campos SCORE e WAVES exatamente nos locais ilustrados na placa
                 g2.setFont(new Font("Monospaced", Font.BOLD, 22));
-                g2.setColor(new Color(255, 240, 200));
-                String msg1 = "WAVE " + waveConcluida + " CONCLUÍDA!";
-                g2.drawString(msg1, (getWidth() - g2.getFontMetrics().stringWidth(msg1)) / 2, 170);
-
-                g2.setFont(new Font("SansSerif", Font.BOLD, 15));
-                g2.setColor(new Color(230, 230, 230));
-                String msg2 = "Score Atual: " + jogador.getScore() + " pontos";
-                g2.drawString(msg2, (getWidth() - g2.getFontMetrics().stringWidth(msg2)) / 2, 205);
+                g2.setColor(Color.WHITE);
+                g2.drawString(textoScore, 378, 203);
+                g2.drawString(textoWave, 378, 225);
             }
         };
         painel.setOpaque(false);
         painel.setLayout(null);
 
-        JButton btnContinuar = new JButton("Próxima Onda >>");
-        btnContinuar.setBounds(190, 245, 220, 44);
-        btnContinuar.setFont(new Font("SansSerif", Font.BOLD, 14));
-        btnContinuar.setBackground(new Color(40, 95, 60));
-        btnContinuar.setForeground(Color.WHITE);
-        btnContinuar.setFocusPainted(false);
-        btnContinuar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 2));
-        btnContinuar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnContinuar.addActionListener(e -> dialogo.dispose());
+        // Botao OK perfeitamente posicionado sobre o botao ilustrado na imagem
+        JButton btnOk = criarBotaoModal(198, 240, 201, 49);
+        btnOk.addActionListener(e -> dialogo.dispose());
 
-        painel.add(btnContinuar);
+        painel.add(btnOk);
         dialogo.setContentPane(painel);
-        dialogo.setSize(600, 340);
+        dialogo.setSize(600, 390);
         dialogo.setLocationRelativeTo(this);
         dialogo.setVisible(true);
     }
@@ -1124,6 +1117,9 @@ public class TelaJogo extends JFrame {
         dialogo.setUndecorated(true);
         dialogo.setBackground(new Color(0, 0, 0, 0));
 
+        final String textoScore = String.valueOf(jogador.getScore());
+        final String textoWave = gerenciadorOndas.getWaveAtual() + "/" + gerenciadorOndas.getTotalWaves();
+
         JPanel painel = new JPanel() {
             @Override
             protected void paintComponent(Graphics g) {
@@ -1132,42 +1128,26 @@ public class TelaJogo extends JFrame {
                 g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
                 g2.drawImage(imgDerrota, 0, 0, getWidth(), getHeight(), this);
 
-                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
-                g2.setColor(new Color(255, 120, 120));
-                String msg1 = "DERROTA NA WAVE " + gerenciadorOndas.getWaveAtual();
-                g2.drawString(msg1, (getWidth() - g2.getFontMetrics().stringWidth(msg1)) / 2, 170);
-
-                g2.setFont(new Font("SansSerif", Font.BOLD, 15));
+                // Desenha os valores nos campos ilustrados na placa
+                g2.setFont(new Font("Monospaced", Font.BOLD, 20));
                 g2.setColor(Color.WHITE);
-                String msg2 = "Score Final: " + jogador.getScore() + " pontos";
-                g2.drawString(msg2, (getWidth() - g2.getFontMetrics().stringWidth(msg2)) / 2, 205);
+                g2.drawString(textoScore, 345, 208);
+                g2.drawString(textoWave, 345, 232);
             }
         };
         painel.setOpaque(false);
         painel.setLayout(null);
 
-        JButton btnTentar = new JButton("Tentar Novamente");
-        btnTentar.setBounds(70, 245, 210, 44);
-        btnTentar.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnTentar.setBackground(new Color(40, 95, 60));
-        btnTentar.setForeground(Color.WHITE);
-        btnTentar.setFocusPainted(false);
-        btnTentar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnTentar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // Botao Tentar Novamente sobre a arte da esquerda
+        JButton btnTentar = criarBotaoModal(113, 240, 166, 44);
         btnTentar.addActionListener(e -> {
             tentarNovamente[0] = true;
             dialogo.dispose();
         });
         painel.add(btnTentar);
 
-        JButton btnMenu = new JButton("Voltar ao Menu");
-        btnMenu.setBounds(320, 245, 210, 44);
-        btnMenu.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnMenu.setBackground(new Color(130, 40, 40));
-        btnMenu.setForeground(Color.WHITE);
-        btnMenu.setFocusPainted(false);
-        btnMenu.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnMenu.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        // Botao Voltar ao Menu sobre a arte da direita
+        JButton btnMenu = criarBotaoModal(300, 240, 195, 44);
         btnMenu.addActionListener(e -> {
             tentarNovamente[0] = false;
             dialogo.dispose();
@@ -1175,7 +1155,7 @@ public class TelaJogo extends JFrame {
         painel.add(btnMenu);
 
         dialogo.setContentPane(painel);
-        dialogo.setSize(600, 340);
+        dialogo.setSize(600, 390);
         dialogo.setLocationRelativeTo(this);
         dialogo.setVisible(true);
 
