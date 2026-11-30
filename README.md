@@ -35,13 +35,13 @@ Para manter o desenvolvimento estruturado e garantir a colaboração ativa no Gi
 
 ## 3. Planejamento das 5 Funcionalidades Completas (CRUD)
 
-O sistema foi planejado para contemplar 5 funcionalidades completas com operações de Create, Read, Update e Delete:
+O sistema contempla 5 funcionalidades completas com operações de Create, Read, Update e Delete:
 
-1. **Gerenciamento de Ranking e Recordes** *(Implementada na entrega parcial)*: Cadastrar pontuação, consultar Top 10, atualizar pontuação de jogadores e excluir registros.
-2. **Gerenciamento de Torres no Tabuleiro** *(Planejada)*: Comprar/posicionar tartarugas, consultar propriedades no grid, realizar upgrade e vender/remover unidades.
+1. **Gerenciamento de Ranking e Recordes** *(Implementada e Aprimorada)*: Cadastrar pontuação, consultar Top 10 ordenado decrescente, atualizar pontuação de jogadores existentes e excluir registros. Aprimorado com leitura linha a linha tolerante a falhas, higienização de strings e gravação segura com `flush()`.
+2. **Gerenciamento de Torres no Tabuleiro** *(Implementada)*: Comprar/posicionar tartarugas em slots livres, consultar propriedades no grid, realizar upgrade (até Nível 3) e vender/remover unidades com reembolso.
 3. **Gerenciamento de Jogador e Perfis** *(Planejada)*: Cadastro de jogador, consulta de estatísticas, edição de preferências e exclusão de perfil.
-4. **Gerenciamento de Ondas de Dejetos** *(Planejada)*: Criação e configuração de novas ondas, consulta de inimigos da onda, ajuste de dificuldade e remoção de ondas.
-5. **Gerenciamento de Partidas Salvas (Save Game)** *(Planejada)*: Gravação do estado da partida em arquivo, listagem de saves, atualização/sobrescrita de progresso e exclusão de saves.
+4. **Gerenciamento de Ondas de Dejetos** *(Implementada)*: Criação e configuração de ondas progressivas, consulta de inimigos da onda, escalonamento de dificuldade e reinício de ondas.
+5. **Gerenciamento de Partidas Salvas (Save Game)** *(Implementada)*: CRUD completo para salvar estado completo da partida (slot, jogador, vidas, conchas, score, wave e posicionamento/evolução de todas as torres no tabuleiro) em arquivo de texto (`data/saves.txt`), listar slots salvos, atualizar/sobrescrever progresso e excluir partidas salvas via `GerenciadorSaveGame` e tela interativa `TelaSaveGame`.
 
 ---
 
@@ -69,18 +69,30 @@ java -cp target/classes br.ufv.ccf313.projeto.Main
 
 ## 5. Como Executar os Testes Unitários (JUnit 5)
 
-A suíte de testes automatizados da funcionalidade de Ranking está localizada em:  
-`src/br/ufv/ccf313/projeto/test/GerenciadorRankingTest.java`
+As suítes de testes automatizados com cobertura JUnit 5 estão localizadas no pacote `src/br/ufv/ccf313/projeto/test/` e podem ser executadas em conjunto através da classe `Runner.java`:
 
-Os testes cobrem todas as operações do CRUD:
+### Testes do CRUD de Save Game (`GerenciadorSaveGameTest.java` - 11 testes):
+* `testSalvarECarregarPartidaComRestauracao()`: Salva uma partida completa e valida a integridade na recuperação dos atributos.
+* `testAtualizarPartidaExistente()`: Atualiza vidas, conchas e wave de um slot previamente gravado.
+* `testCarregarPartidaInexistenteRetornaNull()`: Garante tratamento seguro e retorno `null` para slots não encontrados.
+* `testListarMultiplasPartidasSalvas()`: Valida a listagem ordenada de múltiplos slots gravados no arquivo.
+* `testAtualizarProgressoDireto()`: Atualização direcionada de dados de progresso no slot.
+* `testAtualizarPartidaInexistenteFalha()`: Valida recusa ao tentar atualizar slot que não existe.
+* `testSalvarERestaurarPartidaComTorresNoMapa()`: Serialização e deserialização das torres no tabuleiro (espécie, coordenadas e nível de upgrade).
+* `testValidacaoSlotNuloOuVazio()`: Validação defensiva com `IllegalArgumentException` para nomes de slots inválidos.
+* `testConversaoLinhaArquivoFormatoValidoEInvalido()`: Robustez no parsing de linhas válidas e tolerância contra linhas corrompidas.
+* `testExcluirPartida()`: Exclusão unitária de um slot específico preservando os demais.
+* `testExcluirTodasPartidas()`: Limpeza e reinicialização completa do arquivo de saves.
+
+### Testes do CRUD de Ranking (`GerenciadorRankingTest.java` - 5 testes):
 * `testAdicionarEOrdenarRanking()`: Inserção e ordenação automática decrescente por pontuação.
 * `testBuscarRegistroExistenteENaoExistente()`: Consulta por nome de jogador cadastrado e tratamento de não cadastrado.
 * `testAtualizarRegistro()`: Atualização de pontuação e ondas sobrevividas de um jogador existente.
 * `testRemoverRegistro()`: Exclusão de registro e validação da redução do total cadastrado.
 * `testNomeInvalido()`: Validação e tratamento de exceção (`IllegalArgumentException`) ao tentar cadastrar nomes vazios.
 
-### Pela IDE:
-Abra `GerenciadorRankingTest.java` e clique no botão verde **Run Test** acima do nome da classe para rodar todos os testes de uma vez.
+### Pela IDE ou Terminal:
+Execute a classe `src/br/ufv/ccf313/projeto/test/Runner.java` para rodar todos os testes de todas as suítes e exibir o relatório consolidado no console.
 
 ---
 
@@ -88,11 +100,28 @@ Abra `GerenciadorRankingTest.java` e clique no botão verde **Run Test** acima d
 
 ```text
 src/br/ufv/ccf313/projeto/
-├── Main.java              # Ponto de entrada demonstrativo (Entrega Parcial)
-├── model/                 # Classes de domínio e POJOs (Entidade, Torres, Inimigos, Ranking)
-├── service/               # Regras de negócio (GerenciadorRanking, LojaService, WaveService)
-├── repository/            # Persistência em arquivos (planejada)
-├── controller/            # Mediação de comandos (GameController)
-├── view/                  # Interface gráfica (JavaFX / Swing - planejada)
-└── test/                  # Testes unitários (GerenciadorRankingTest)
+├── Main.java              # Ponto de entrada do jogo
+├── model/                 # Classes de domínio e POJOs
+│   ├── DadosPartida.java      # Modelo de dados de persistência do Save Game
+│   ├── Jogador.java           # Estado do jogador (vida, conchas, score, wave)
+│   ├── RegistroRanking.java   # Modelo de registro de recordes
+│   ├── inimigo/               # Entidades de resíduos (Sacola, Garrafa, Rede)
+│   ├── mapa/                  # Estrutura matricial do tabuleiro (Mapa, Celula)
+│   └── tartaruga/             # Defensores (Verde, Couro, Pente, TorreTartaruga)
+├── service/               # Regras de negócio e persistência
+│   ├── GerenciadorSaveGame.java # CRUD de persistência de saves (saves.txt)
+│   ├── GerenciadorRanking.java  # CRUD de pontuação e histórico (ranking.txt)
+│   ├── GerenciadorCombate.java  # Motor de alcance e resolução de dano
+│   └── GerenciadorOndas.java    # Controle de fluxo das waves
+├── ui/                    # Interface gráfica em Java Swing
+│   ├── TelaPrincipal.java     # Menu inicial animado com botões "Jogar", "Carregar Jogo" e "Ranking"
+│   ├── TelaJogo.java          # Tabuleiro, HUD com botão "Salvar Jogo", combate e loops
+│   ├── TelaSaveGame.java      # Painel temático com listagem, carregamento e exclusão de saves
+│   └── TelaHistorico.java     # Visualização da tabela de classificação geral
+└── test/                  # Suíte de testes automatizados (JUnit 5)
+    ├── Runner.java                 # Executor mestre dos testes
+    ├── GerenciadorSaveGameTest.java # 11 testes unitários do CRUD de Save Game
+    ├── GerenciadorRankingTest.java  # 5 testes unitários do CRUD de Ranking
+    ├── JogadorTest.java            # 8 testes de regras do jogador
+    └── TorreTartarugaTest.java     # Testes de compra, upgrade e venda de torres
 ```

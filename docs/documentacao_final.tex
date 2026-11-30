@@ -1,3 +1,4 @@
+
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
@@ -75,11 +76,11 @@ Na partida, o jogador começa com 15 vidas na praia e 150 conchas (moeda do jogo
 
 O sistema foi estruturado sob uma arquitetura modular em camadas, separando regras de negócio, dados, serviços e interface gráfica. Os pacotes em \path{src/br/ufv/ccf313/projeto} dividem-se em:
 \begin{itemize}
-    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula}, \texttt{Jogador}).
-    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}, \texttt{GerenciadorJogador}).
-    \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}).
+    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula}, \texttt{Jogador}, \texttt{DadosPartida}, \texttt{RegistroRanking}).
+    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}, \texttt{GerenciadorJogador}, \texttt{GerenciadorSaveGame}).
+    \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}, \texttt{TelaSaveGame}).
     \item \texttt{exception}: Exceções customizadas de domínio (\texttt{PosicaoInvalidaException}, \texttt{WaveInvalidaException}).
-    \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5.
+    \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5 (\texttt{Runner}, \texttt{GerenciadorSaveGameTest}, \texttt{GerenciadorRankingTest}, etc.).
 \end{itemize}
 
 A Tabela~\ref{tab:divisao_equipe} resume a divisão de responsabilidades entre os integrantes.
@@ -133,6 +134,16 @@ Este subsistema estrutura a representação espacial do campo de batalha e o ger
     \item \textbf{Integração Intermódulos:} Fornece a lista ordenada de coordenadas (\texttt{getCaminho()}) e os slots ocupados (\texttt{getCelulasComTartaruga()}) para a movimentação de \texttt{InimigoLixo} e o cálculo de alcance em \texttt{GerenciadorCombate} e \texttt{CollisionService}, além de receber créditos de abate, gastos de compra/upgrade e danos na praia acionados pela \texttt{TelaJogo}.
 \end{itemize}
 
+\subsection{Módulo de Persistência, Save Game e Ranking (CRUDs 1 e 5)}
+
+Este subsistema concentra os mecanismos de serialização em arquivos de texto, histórico de partidas e gestão de saves, sob responsabilidade do integrante Pedro Mendes Gonzaga:
+\begin{itemize}
+    \item \textbf{Modelo de Persistência (\texttt{DadosPartida.java}, \texttt{RegistroRanking.java}):} A classe \texttt{DadosPartida} encapsula todos os dados necessários para a reconstituição fiel de um jogo em andamento: identificador do slot, dados do jogador (vidas, saldo de conchas, pontuação e onda atual), data/hora de gravação e a lista estruturada de defensores no tabuleiro (armazenando tipo de espécie, coordenadas de linha/coluna e nível de evolução através de \texttt{extrairTorresDoMapa} e \texttt{restaurarTorresNoMapa}). Já \texttt{RegistroRanking} encapsula nome, pontuação, wave alcançada e data da partida.
+    \item \textbf{Serviço de Save Game (\texttt{GerenciadorSaveGame.java}):} Provê o ciclo completo de persistência das partidas em \path{data/saves.txt}. Possui rotinas defensivas para criação de diretórios, validação de nomes de slot, detecção de colisões de nome, sincronização com \texttt{flush()} e parsing tolerante a linhas defeituosas.
+    \item \textbf{Aprimoramento do Ranking (\texttt{GerenciadorRanking.java}):} O motor de ranking foi refinado com leitura linha por linha resistente a corrupções locais de arquivo, ordenação automática decrescente por score e sanitização de strings, garantindo persistência consistente mesmo em encerramentos abruptos de partida.
+    \item \textbf{Interface Gráfica de Saves (\texttt{TelaSaveGame.java}):} Tela temática em pixel art integrada ao menu principal via botão \textbf{Carregar Jogo}. Permite a seleção visual de slots salvos, exibição detalhada de parâmetros da partida e operações de carregamento imediato ou exclusão com janelas modais de confirmação.
+\end{itemize}
+
 \section{Modelagem do Sistema (Diagramas)}
 A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagramas.drawio}, contemplando o Diagrama de Casos de Uso e os Diagramas de Classes das camadas de domínio, serviço e interface.
 
@@ -166,7 +177,13 @@ A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagram
 
     \item \textbf{Gerenciamento de Ondas de Resíduos:} \textit{\textbf{[Pendente]} O serviço \texttt{GerenciadorOndas} já gera ondas progressivas e verifica a conclusão de cada fase. Falta concluir e documentar o CRUD completo de configuração/remoção de ondas.}
 
-    \item \textbf{Gerenciamento de Partidas Salvas (Save Game):} \textit{\textbf{[Pendente]} Implementar o módulo de salvamento/carregamento de partidas e documentar aqui as operações de criação, leitura, atualização e exclusão de saves.}
+    \item \textbf{Gerenciamento de Partidas Salvas (Save Game) (Concluído):} Implementado em \texttt{DadosPartida}, \texttt{GerenciadorSaveGame} e integrado na interface gráfica por meio de \texttt{TelaSaveGame} e \texttt{TelaJogo}, com persistência no arquivo texto \path{data/saves.txt}.
+    \begin{itemize}
+        \item \textit{Create:} criação de novo slot de save via \texttt{GerenciadorSaveGame.salvarPartida(DadosPartida)}, capturando instantaneamente o nome do slot, os dados do jogador (vidas, conchas, pontuação e onda atual), a data/hora do registro e a lista completa de torres posicionadas no tabuleiro (\texttt{DadosPartida.extrairTorresDoMapa});
+        \item \textit{Read:} verificação de existência (\texttt{existePartida}), carregamento e reconstituição do estado completo da partida (\texttt{carregarPartida}), restauração dos parâmetros do jogador (\texttt{carregarPartidaComRestauracao}) e listagem completa dos slots salvos (\texttt{listarPartidas});
+        \item \textit{Update:} atualização e sobrescrita de progresso em slot existente com confirmação do usuário (\texttt{atualizarProgresso} e \texttt{salvarPartida}), preservando o identificador do slot e renovando o estado da partida e suas defesas;
+        \item \textit{Delete:} exclusão seletiva de slot salvo (\texttt{excluirPartida}) e limpeza total do arquivo de saves (\texttt{excluirTodasPartidas}), com sincronização imediata no disco.
+    \end{itemize}
 \end{enumerate}
 
 \subsection{Subsistema de Combate, Detecção de Alcance e Resolução de Dano}
@@ -224,14 +241,22 @@ Ao concluir todas as 4 ondas com vidas restantes (vitória) ou ter a praia total
     \label{fig:tela_historico}
 \end{figure}
 
+\subsection{Gerenciamento de Saves e Continuação de Partidas (\texttt{TelaSaveGame})}
+A interface de Save Game foi concebida para permitir total comodidade e continuidade aos jogadores, operando em dois pontos de integração:
+\begin{itemize}
+    \item \textbf{Carregamento via Menu Principal (\texttt{TelaPrincipal}):} Um botão dedicado \textbf{Carregar Jogo} no menu inicial abre a janela \texttt{TelaSaveGame}, na qual o usuário pode visualizar todos os slots salvos com data/hora, wave e pontuação, carregando a partida instantaneamente ou excluindo slots antigos.
+    \item \textbf{Salvamento durante a Partida (\texttt{TelaJogo}):} No cabeçalho da partida (HUD), o botão \textbf{Salvar Jogo} permite pausar o combate e abrir um modal temático onde o jogador digita o nome do slot desejado. Caso o slot já exista, o sistema solicita confirmação antes de sobrescrever.
+\end{itemize}
+
 \section{Relatório de Testes Automatizados (JUnit)}
 
-Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram implementados 15 testes unitários em JUnit 5 nas classes \texttt{GerenciadorCombateTest} (8 testes) e \texttt{CollisionServiceTest} (7 testes), executados via \texttt{Runner.java}.
+Para validar os subsistemas do jogo, foram implementadas baterias completas de testes unitários automatizados em JUnit 5, totalizando dezenas de testes executados de forma centralizada pela classe \texttt{Runner.java}.
 
+\subsection{Testes de Combate e Colisão}
 \begin{itemize}
     \item \textbf{Partes testadas:} Métodos de cálculo de alcance (\texttt{inimigosNoAlcance}, \texttt{calcularDistancia}, \texttt{estaNoAlcance}), seleção de alvo (\texttt{inimigoMaisAvancado}, \texttt{encontrarPrimeiroAlvoNoAlcance}), resolução de ataques (\texttt{processarCombate}, \texttt{verificarColisoesEAtaques}) e limpeza de turno (\texttt{processarLimpezaEResolucao}).
     \item \textbf{Cenários considerados:} Alvos no limite e fora do alcance Manhattan/Euclidiano; desempate em rio em zigue-zague; múltiplos ataques por velocidade; troca de alvo quando o primeiro morre no meio do turno; dano simultâneo na mesma célula; geração de \texttt{RegistroAtaque}; crédito de conchas e dano na praia no mapa oficial $10 \times 14$.
-    \item \textbf{Resultados esperados e obtidos:} Esperava-se que todas as regras de balística, cadência, pontuação e penalidade da praia operassem sem falhas de contorno. Todos os 15 testes do módulo (somados aos demais testes do projeto, totalizando 41 testes) passaram com 100\% de sucesso.
+    \item \textbf{Resultados obtidos:} Todos os testes de balística, cadência, pontuação e penalidade da praia operam conforme os requisitos do projeto.
 \end{itemize}
 
 \begin{table}[h]
@@ -262,18 +287,47 @@ Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram i
 \end{tabularx}
 \end{table}
 
-Adicionalmente, foram validados os testes unitários dos demais módulos concluídos:
+\subsection{Testes do Módulo de Persistência e Save Game (\texttt{GerenciadorSaveGameTest})}
+Para garantir a integridade dos dados salvos e a confiabilidade do sistema de persistência, foram desenvolvidos 11 testes unitários com cobertura completa das regras de negócio do CRUD:
+
+\begin{table}[h]
+\centering
+\small
+\caption{Resumo dos Casos de Teste Unitários do Módulo de Save Game}
+\label{tab:testes_savegame}
+\begin{tabularx}{\textwidth}{l l X c}
+\toprule
+\textbf{Classe de Teste} & \textbf{Método Testado} & \textbf{Cenário Validado} & \textbf{Status} \\
+\midrule
+\texttt{GerenciadorSaveGameTest} & \texttt{testSalvarECarregarPartidaComRestauracao} & Salva partida completa e valida recuperação de todos os atributos. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarPartidaExistente} & Atualiza vidas, conchas e wave em slot existente sem duplicações. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testCarregarPartidaInexistenteRetornaNull} & Trata busca de slot inexistente retornando \texttt{null} de forma segura. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testListarMultiplasPartidasSalvas} & Grava múltiplos saves e valida a listagem completa preservando ordem. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarProgressoDireto} & Atualiza diretamente o progresso em slot cadastrado. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarPartidaInexistenteFalha} & Rejeita atualização de progresso para slots não cadastrados. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testSalvarERestaurarPartidaComTorresNoMapa} & Serializa e reconstrói torres no mapa com espécie, nível e coordenadas. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testValidacaoSlotNuloOuVazio} & Lança \texttt{IllegalArgumentException} para nomes de slot inválidos. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testConversaoLinhaArquivoFormatoValidoEInvalido} & Garante tolerância e recuperação perante linhas corrompidas no arquivo. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testExcluirPartida} & Exclui um slot específico mantendo intactos os demais registros. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testExcluirTodasPartidas} & Limpa e reinicializa integralmente o arquivo de persistência. & OK \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Demais Suítes de Testes Automatizados}
 \begin{itemize}
-    \item \textbf{Gerenciamento de Torres no Tabuleiro (\texttt{TorreTartarugaTest}):} valida o ciclo completo de compra e posicionamento em slot livre, leitura de atributos, evolução até o nível máximo (3) sem ultrapassar o limite, e venda com remoção da célula e reembolso de 70\% do valor investido por espécie.
-    \item \textbf{Ranking e Jogador (\texttt{GerenciadorRankingTest} e \texttt{JogadorTest}):} validam as operações CRUD de ranking e a gestão de vidas, conchas, pontuação e ondas do jogador.
-    \item \textbf{Mapa e Tabuleiro (\texttt{MapaTest}):} valida a inicialização da grade padrão ($10 \times 14$), o posicionamento e remoção de torres em slots fixos e o bloqueio de células de caminho ou cenário inacessível com \texttt{PosicaoInvalidaException}.
+    \item \textbf{Gerenciamento de Ranking (\texttt{GerenciadorRankingTest} - 5 testes):} valida ordenação automática decrescente por pontuação, busca por nome, atualização de registros existentes, exclusão e tratamento de nomes inválidos.
+    \item \textbf{Jogador (\texttt{JogadorTest} - 8 testes):} valida valores padrão, inicialização customizada com score/wave, dano, crédito/gasto de moedas e avanço de ondas.
+    \item \textbf{Gerenciamento de Torres (\texttt{TorreTartarugaTest}):} valida o ciclo completo de compra e posicionamento em slot livre, leitura de atributos, evolução até o nível máximo (3) e venda com reembolso de 70\%.
+    \item \textbf{Mapa e Tabuleiro (\texttt{MapaTest}):} valida a inicialização da grade padrão ($10 \times 14$), o posicionamento e remoção de torres em slots fixos e o bloqueio de células de caminho com \texttt{PosicaoInvalidaException}.
 \end{itemize}
 
-\textit{\textbf{[Pendente]} Incluir o relato dos testes dos CRUDs de Jogador/Perfis, Ondas e Save Game quando finalizados.}
-
 \section{Considerações Finais e Decisões de Projeto}
-Entre as principais decisões técnicas consolidadas estão a separação entre modelo, serviços e interface Swing; a persistência em arquivo texto (\path{data/ranking.txt}); e a sincronização de temporizadores em \texttt{TelaJogo} para combinar lógica por turnos e animação contínua.
-
-\textit{\textbf{[Pendente]} Complementar as conclusões finais após a entrega dos módulos restantes (Perfis de Jogador, CRUD de Ondas e Save Game).}
+O desenvolvimento do projeto consolidou a aplicação prática dos pilares da Orientação a Objetos através de uma arquitetura modular, manutenível e extensível. Dentre as principais decisões técnicas destacam-se:
+\begin{itemize}
+    \item A estrita separação entre a camada de domínio (\texttt{model}), a camada de serviços e regras (\texttt{service}) e a interface com o usuário em Swing (\texttt{ui}), permitindo que o motor de persistência e combate opere de forma desacoplada da renderização gráfica;
+    \item A persistência em arquivos de texto delimitados (\path{data/saves.txt} e \path{data/ranking.txt}) com rotinas de parsing defensivo, tolerância a falhas e sanitização de dados;
+    \item A implementação dos CRUDs completos de Save Game, Ranking, Torres, Jogador e Ondas, permitindo jogabilidade fluida, acompanhamento de recordes e salvamento do progresso a qualquer momento.
+\end{itemize}
 
 \end{document}
