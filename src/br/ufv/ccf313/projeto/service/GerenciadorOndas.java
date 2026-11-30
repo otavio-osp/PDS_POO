@@ -13,7 +13,7 @@ import java.util.List;
 public class GerenciadorOndas {
 
     private int waveAtual;
-    private static final int TOTAL_WAVES = 10; // HELENA: definir quantas waves no jogo
+    private static final int TOTAL_WAVES = 4; 
 
     public GerenciadorOndas() {
         this.waveAtual = 1;

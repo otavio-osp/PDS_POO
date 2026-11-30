@@ -8,6 +8,9 @@ import java.awt.Font;
 import java.awt.Graphics;
 import java.awt.Image;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.List;
+
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -16,18 +19,41 @@ import javax.swing.JOptionPane;
 import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
+import javax.swing.Timer;
 
 public class TelaPrincipal extends JFrame {
 
-    private Image imgMenuFundo;
+    private List<Image> framesFundo;
+    private int indiceFrameAtual = 0;
+    private int direcaoAnimacao = 1; // 1 = avanca (1->2->3), -1 = recua (3->2->1)
+    private Timer timerOndas;
+
     private Image imgInsiraNome;
     private JTextField campoNome;
 
     public TelaPrincipal() {
         String base = "/br/ufv/ccf313/projeto/resource/imagens/";
-        imgMenuFundo = carregarImagem(base + "menus/menu_fundo_2_ofc.jpeg");
-        if (imgMenuFundo == null) {
-            imgMenuFundo = carregarImagem(base + "menus/menu_fundo_2.png");
+        framesFundo = new ArrayList<>();
+
+        String[] arquivosFundo = {
+            "menus/menu_fundo_1_ofc.jpeg",
+            "menus/menu_fundo_2_ofc.jpeg",
+            "menus/menu_fundo_3_ofc.jpeg"
+        };
+
+        for (String arq : arquivosFundo) {
+            Image img = carregarImagem(base + arq);
+            if (img != null) {
+                framesFundo.add(img);
+            }
+        }
+
+        // Fallback caso alguma imagem _ofc nao seja encontrada
+        if (framesFundo.isEmpty()) {
+            Image fallback = carregarImagem(base + "menus/menu_fundo_2.png");
+            if (fallback != null) {
+                framesFundo.add(fallback);
+            }
         }
         imgInsiraNome = carregarImagem(base + "telas_auxiliares/tela_insira_nome_antes.png");
 
@@ -41,8 +67,8 @@ public class TelaPrincipal extends JFrame {
             @Override
             protected void paintComponent(Graphics g) {
                 super.paintComponent(g);
-                if (imgMenuFundo != null) {
-                    g.drawImage(imgMenuFundo, 0, 0, getWidth(), getHeight(), this);
+                if (!framesFundo.isEmpty()) {
+                    g.drawImage(framesFundo.get(indiceFrameAtual), 0, 0, getWidth(), getHeight(), this);
                 }
             }
         };
@@ -50,7 +76,7 @@ public class TelaPrincipal extends JFrame {
 
         // Campo de texto exatamente dentro da barra clara abaixo de "INSIRA SEU NOME"
         campoNome = new JTextField();
-        campoNome.setBounds(216, 240, 368, 36);
+        campoNome.setBounds(216, 228, 360, 36);
         campoNome.setOpaque(false);
         campoNome.setBorder(null);
         campoNome.setHorizontalAlignment(SwingConstants.CENTER);
@@ -78,6 +104,33 @@ public class TelaPrincipal extends JFrame {
         painel.add(btnSair);
 
         setContentPane(painel);
+        iniciarAnimacaoOndas(painel);
+    }
+
+    private void iniciarAnimacaoOndas(JPanel painel) {
+        if (framesFundo.size() <= 1) {
+            return;
+        }
+
+        // Troca de frame a cada 450ms fazendo movimento vai-e-volta (mare subindo e descendo)
+        timerOndas = new Timer(700, e -> {
+            indiceFrameAtual += direcaoAnimacao;
+            if (indiceFrameAtual >= framesFundo.size() - 1) {
+                indiceFrameAtual = framesFundo.size() - 1;
+                direcaoAnimacao = -1;
+            } else if (indiceFrameAtual <= 0) {
+                indiceFrameAtual = 0;
+                direcaoAnimacao = 1;
+            }
+            painel.repaint();
+        });
+        timerOndas.start();
+    }
+
+    private void pararAnimacao() {
+        if (timerOndas != null) {
+            timerOndas.stop();
+        }
     }
 
     private void iniciarPartida() {
