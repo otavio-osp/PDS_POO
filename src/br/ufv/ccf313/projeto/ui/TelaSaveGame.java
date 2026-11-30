@@ -5,13 +5,16 @@ import br.ufv.ccf313.projeto.model.Jogador;
 import br.ufv.ccf313.projeto.model.mapa.Mapa;
 import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
 import java.awt.BorderLayout;
+import java.awt.BasicStroke;
 import java.awt.Color;
 import java.awt.Component;
 import java.awt.Cursor;
 import java.awt.Dimension;
 import java.awt.Font;
 import java.awt.Graphics;
+import java.awt.Graphics2D;
 import java.awt.Image;
+import java.awt.RenderingHints;
 import java.net.URL;
 import java.util.List;
 import javax.swing.BorderFactory;
@@ -63,18 +66,29 @@ public class TelaSaveGame extends JFrame {
                     g.setColor(new Color(31, 61, 46));
                     g.fillRect(0, 0, getWidth(), getHeight());
                 }
+
+                // Cobre perfeitamente o texto 'RANKING' desenhado na arte de fundo
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+
+                int px = 220, py = 45, pw = 360, ph = 46;
+                g2.setColor(new Color(38, 24, 14));
+                g2.fillRoundRect(px, py, pw, ph, 14, 14);
+                g2.setColor(new Color(210, 190, 150));
+                g2.setStroke(new BasicStroke(2.5f));
+                g2.drawRoundRect(px, py, pw, ph, 14, 14);
+
+                // Titulo estilizado sobre a placa
+                g2.setFont(new Font("Monospaced", Font.BOLD, 21));
+                g2.setColor(new Color(20, 12, 6));
+                g2.drawString("PARTIDAS SALVAS", px + 80, py + 31);
+                g2.setColor(new Color(245, 230, 190));
+                g2.drawString("PARTIDAS SALVAS", px + 78, py + 29);
             }
         };
         painel.setLayout(null);
 
-        // Titulo centralizado no topo da placa
-        JLabel lblTitulo = new JLabel("PARTIDAS SALVAS (SAVES)", SwingConstants.CENTER);
-        lblTitulo.setBounds(200, 50, 400, 36);
-        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 20));
-        lblTitulo.setForeground(new Color(230, 215, 180));
-        painel.add(lblTitulo);
-
-        // Modelo e JList com renderizacao customizada
+        // Modelo e JList com renderizacao customizada (sem data nem horario)
         modeloLista = new DefaultListModel<>();
         listaSaves = new JList<>(modeloLista);
         listaSaves.setSelectionMode(ListSelectionModel.SINGLE_SELECTION);
@@ -92,13 +106,12 @@ public class TelaSaveGame extends JFrame {
                 JLabel label = (JLabel) super.getListCellRendererComponent(list, value, index, isSelected, cellHasFocus);
                 if (value instanceof DadosPartida) {
                     DadosPartida dp = (DadosPartida) value;
-                    label.setText(String.format(" [%-10s] %-12s | Wave: %d | Vidas: %2d | Conchas: %3d | %s",
+                    label.setText(String.format("  [%-10s]  Jogador: %-14s | Wave: %d | Vidas: %2d | Conchas: %3d",
                             dp.getNomeSlot(),
                             dp.getNomeJogador(),
                             dp.getWaveAtual(),
                             dp.getVida(),
-                            dp.getDinheiro(),
-                            dp.getDataSalvamento()));
+                            dp.getDinheiro()));
                 }
                 label.setBorder(BorderFactory.createEmptyBorder(2, 8, 2, 8));
                 return label;
@@ -159,6 +172,7 @@ public class TelaSaveGame extends JFrame {
 
         Jogador jogadorRestaurado = selecionado.restaurarJogador();
         Mapa mapa = new Mapa();
+        selecionado.restaurarTorresNoMapa(mapa);
 
         new TelaJogo(mapa, jogadorRestaurado).setVisible(true);
         this.dispose();

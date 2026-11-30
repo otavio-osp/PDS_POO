@@ -2,6 +2,9 @@ package br.ufv.ccf313.projeto.test;
 
 import br.ufv.ccf313.projeto.model.DadosPartida;
 import br.ufv.ccf313.projeto.model.Jogador;
+import br.ufv.ccf313.projeto.model.mapa.Mapa;
+import br.ufv.ccf313.projeto.model.tartaruga.TartarugaVerde;
+import br.ufv.ccf313.projeto.model.tartaruga.TartarugaDePente;
 import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
 import java.io.File;
 import java.util.List;
@@ -67,6 +70,46 @@ public class GerenciadorSaveGameTest {
         assertEquals(180, jogadorRestaurado.getDinheiro());
         assertEquals(450, jogadorRestaurado.getScore());
         assertEquals(3, jogadorRestaurado.getWaveAtual());
+    }
+
+    @Test
+    public void testSalvarERestaurarPartidaComTorresNoMapa() {
+        Jogador jogador = new Jogador("Pedro", 15, 250, 100, 2);
+        Mapa mapaOriginal = new Mapa();
+
+        // Adiciona 2 tartarugas: uma verde nivel 1 e uma de pente evoluida para nivel 2
+        TartarugaVerde tv = new TartarugaVerde(2, 1);
+        TartarugaDePente tp = new TartarugaDePente(4, 1);
+        tp.evoluir(); // agora nivel 2
+
+        mapaOriginal.colocarTartaruga(1, 2, tv);
+        mapaOriginal.colocarTartaruga(1, 4, tp);
+        assertEquals(2, mapaOriginal.getCelulasComTartaruga().size());
+
+        // Cria o save extraindo as torres do mapa
+        DadosPartida dados = new DadosPartida("slot_com_torres", jogador);
+        dados.extrairTorresDoMapa(mapaOriginal);
+        assertEquals(2, dados.getTorres().size());
+
+        boolean salvo = gerenciador.salvarPartida(dados);
+        assertTrue(salvo);
+
+        // Carrega o save e restaura em um novo mapa vazio
+        DadosPartida dadosCarregados = gerenciador.carregarPartida("slot_com_torres");
+        assertNotNull(dadosCarregados);
+        assertEquals(2, dadosCarregados.getTorres().size());
+
+        Mapa mapaRestaurado = new Mapa();
+        dadosCarregados.restaurarTorresNoMapa(mapaRestaurado);
+
+        assertEquals(2, mapaRestaurado.getCelulasComTartaruga().size());
+        assertNotNull(mapaRestaurado.getCelula(1, 2).getTartaruga());
+        assertEquals("Tartaruga-Verde", mapaRestaurado.getCelula(1, 2).getTartaruga().getNome());
+        assertEquals(1, mapaRestaurado.getCelula(1, 2).getTartaruga().getNivel());
+
+        assertNotNull(mapaRestaurado.getCelula(1, 4).getTartaruga());
+        assertEquals("Tartaruga-de-Pente", mapaRestaurado.getCelula(1, 4).getTartaruga().getNome());
+        assertEquals(2, mapaRestaurado.getCelula(1, 4).getTartaruga().getNivel());
     }
 
     @Test

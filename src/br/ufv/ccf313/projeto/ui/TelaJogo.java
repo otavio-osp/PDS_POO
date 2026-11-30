@@ -2,6 +2,7 @@ package br.ufv.ccf313.projeto.ui;
 
 import br.ufv.ccf313.projeto.exception.PosicaoInvalidaException;
 import br.ufv.ccf313.projeto.exception.WaveInvalidaException;
+import br.ufv.ccf313.projeto.model.DadosPartida;
 import br.ufv.ccf313.projeto.model.Jogador;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 import br.ufv.ccf313.projeto.model.inimigo.LixoGarrafa;
@@ -37,6 +38,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.Queue;
+import javax.swing.BorderFactory;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
 import javax.swing.JDialog;
@@ -44,6 +46,8 @@ import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JOptionPane;
 import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingConstants;
 import javax.swing.Timer;
 
 public class TelaJogo extends JFrame {
@@ -82,6 +86,7 @@ public class TelaJogo extends JFrame {
     private Image imgFundoMapa;
     private Image imgAvisoConchas;
     private Image imgConstruirDefesa;
+    private Image imgUpgradeTartaruga;
 
     // Sprites dos lixos (normal e vermelho)
     private Image imgPlastico, imgPlasticoVermelha;
@@ -116,6 +121,12 @@ public class TelaJogo extends JFrame {
         configurarJanela();
         criarHUD();
         criarTabuleiro();
+
+        // Inicializa a orientacao de qualquer tartaruga ja posicionada no tabuleiro (ex: vinda de save)
+        for (Celula c : mapa.getCelulasComTartaruga()) {
+            direcaoTartaruga.put(c, "south");
+        }
+
         carregarWaveAtual();
         iniciarLoops();
     }
@@ -130,6 +141,7 @@ public class TelaJogo extends JFrame {
 
         imgAvisoConchas = carregarImagem(base + "telas_auxiliares/tela_conchas_insuficientes.png");
         imgConstruirDefesa = carregarImagem(base + "telas_auxiliares/tela_construir_defesa.png");
+        imgUpgradeTartaruga = carregarImagem(base + "telas_auxiliares/tela_upgrade_tartaruga.png");
 
         imgPlastico = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24.png");
         imgPlasticoVermelha = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24_vermelha.png");
@@ -468,48 +480,95 @@ public class TelaJogo extends JFrame {
 
         pausarJogo();
 
-        // Exibe os atributos atuais da tartaruga (Read) e as opcoes de evoluir (Update) ou vender (Delete)
-        String infoTorre = torre.getNome() + " (Nv. " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")\n"
-                + "Dano: " + torre.getDano()
-                + " | Alcance: " + torre.getAlcance()
-                + " | Velocidade: " + torre.getVelocidade() + "\n"
-                + "Valor de venda: " + torre.getValorVenda() + " conchas\n\n"
-                + "Escolha uma acao:";
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
 
-        boolean podeEvoluir = torre.podeEvoluir();
-        String[] opcoes = podeEvoluir
-                ? new String[]{
-                    "Evoluir (" + torre.getCustoUpgrade() + " conchas)",
-                    "Vender (+" + torre.getValorVenda() + " conchas)",
-                    "Cancelar"
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                if (imgUpgradeTartaruga != null) {
+                    g.drawImage(imgUpgradeTartaruga, 0, 0, getWidth(), getHeight(), this);
+                } else {
+                    Graphics2D g2 = (Graphics2D) g;
+                    g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                    g2.setColor(new Color(36, 24, 14, 240));
+                    g2.fillRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
+                    g2.setColor(new Color(210, 190, 150));
+                    g2.drawRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
                 }
-                : new String[]{
-                    "Vender (+" + torre.getValorVenda() + " conchas)",
-                    "Cancelar"
-                };
-
-        int escolha = JOptionPane.showOptionDialog(
-                this,
-                infoTorre,
-                "Gerenciar Tartaruga",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                opcoes,
-                opcoes[0]
-        );
-
-        if (podeEvoluir) {
-            if (escolha == 0) {
-                processarUpgrade(torre);
-            } else if (escolha == 1) {
-                processarVenda(celula);
             }
-        } else {
-            if (escolha == 0) {
-                processarVenda(celula);
-            }
-        }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Informacoes textuais posicionadas na placa
+        JLabel lblTitulo = new JLabel(torre.getNome().toUpperCase() + " (NÍVEL " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")", SwingConstants.CENTER);
+        lblTitulo.setBounds(100, 100, 520, 28);
+        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 18));
+        lblTitulo.setForeground(new Color(245, 230, 180));
+        painel.add(lblTitulo);
+
+        String infoStats = String.format("Dano: %d   |   Alcance: %d   |   Velocidade: %d",
+                torre.getDano(), torre.getAlcance(), torre.getVelocidade());
+        JLabel lblStats = new JLabel(infoStats, SwingConstants.CENTER);
+        lblStats.setBounds(100, 130, 520, 24);
+        lblStats.setFont(new Font("SansSerif", Font.BOLD, 14));
+        lblStats.setForeground(new Color(225, 210, 175));
+        painel.add(lblStats);
+
+        // Botao Evoluir (esquerda)
+        boolean podeEvoluir = torre.podeEvoluir();
+        String textoEvoluir = podeEvoluir
+                ? "Evoluir (" + torre.getCustoUpgrade() + " conchas)"
+                : "Nivel Maximo";
+        JButton btnEvoluir = new JButton(textoEvoluir);
+        btnEvoluir.setBounds(90, 190, 250, 50);
+        btnEvoluir.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnEvoluir.setBackground(podeEvoluir ? new Color(40, 95, 60) : new Color(70, 70, 70));
+        btnEvoluir.setForeground(podeEvoluir ? Color.WHITE : new Color(170, 170, 170));
+        btnEvoluir.setFocusPainted(false);
+        btnEvoluir.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnEvoluir.setCursor(podeEvoluir ? new Cursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
+        btnEvoluir.setEnabled(podeEvoluir);
+        btnEvoluir.addActionListener(e -> {
+            dialogo.dispose();
+            processarUpgrade(torre);
+        });
+        painel.add(btnEvoluir);
+
+        // Botao Vender (direita)
+        JButton btnVender = new JButton("Vender (+" + torre.getValorVenda() + " conchas)");
+        btnVender.setBounds(380, 190, 250, 50);
+        btnVender.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnVender.setBackground(new Color(150, 85, 30));
+        btnVender.setForeground(Color.WHITE);
+        btnVender.setFocusPainted(false);
+        btnVender.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnVender.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnVender.addActionListener(e -> {
+            dialogo.dispose();
+            processarVenda(celula);
+        });
+        painel.add(btnVender);
+
+        // Botao Fechar (X) no topo direito
+        JButton btnFechar = new JButton("X");
+        btnFechar.setBounds(585, 75, 38, 38);
+        btnFechar.setFont(new Font("SansSerif", Font.BOLD, 14));
+        btnFechar.setBackground(new Color(130, 40, 40));
+        btnFechar.setForeground(Color.WHITE);
+        btnFechar.setFocusPainted(false);
+        btnFechar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnFechar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnFechar.addActionListener(e -> dialogo.dispose());
+        painel.add(btnFechar);
+
+        dialogo.setContentPane(painel);
+        dialogo.setSize(720, 405);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
 
         retomarJogo();
     }
@@ -635,27 +694,100 @@ public class TelaJogo extends JFrame {
     private void salvarJogo() {
         pausarJogo();
 
-        String slot = JOptionPane.showInputDialog(
-                this,
-                "Digite o nome para o slot de save:",
-                "Salvar Jogo",
-                JOptionPane.QUESTION_MESSAGE
-        );
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
 
-        if (slot == null || slot.trim().isEmpty()) {
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(24, 48, 36));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(new Color(220, 200, 163));
+                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
+                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
+            }
+        };
+        painel.setLayout(null);
+
+        JLabel lblTitulo = new JLabel("SALVAR PARTIDA", SwingConstants.CENTER);
+        lblTitulo.setBounds(20, 20, 420, 28);
+        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 20));
+        lblTitulo.setForeground(new Color(245, 230, 190));
+        painel.add(lblTitulo);
+
+        JLabel lblInstrucao = new JLabel("Digite o nome para o slot de save:", SwingConstants.CENTER);
+        lblInstrucao.setBounds(20, 55, 420, 22);
+        lblInstrucao.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblInstrucao.setForeground(new Color(220, 220, 220));
+        painel.add(lblInstrucao);
+
+        JTextField campoSlot = new JTextField();
+        campoSlot.setBounds(50, 88, 360, 36);
+        campoSlot.setFont(new Font("Monospaced", Font.BOLD, 15));
+        campoSlot.setBackground(new Color(15, 32, 24));
+        campoSlot.setForeground(new Color(255, 245, 210));
+        campoSlot.setCaretColor(Color.WHITE);
+        campoSlot.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 200, 163), 1),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)
+        ));
+        painel.add(campoSlot);
+
+        final boolean[] confirmou = {false};
+
+        JButton btnSalvar = new JButton("Salvar");
+        btnSalvar.setBounds(50, 142, 170, 40);
+        btnSalvar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnSalvar.setBackground(new Color(40, 95, 60));
+        btnSalvar.setForeground(Color.WHITE);
+        btnSalvar.setFocusPainted(false);
+        btnSalvar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnSalvar.addActionListener(e -> {
+            if (campoSlot.getText().trim().isEmpty()) {
+                JOptionPane.showMessageDialog(dialogo, "Digite um nome valido para o slot!", "Aviso", JOptionPane.WARNING_MESSAGE);
+                return;
+            }
+            confirmou[0] = true;
+            dialogo.dispose();
+        });
+        painel.add(btnSalvar);
+
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.setBounds(240, 142, 170, 40);
+        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnCancelar.setBackground(new Color(110, 50, 50));
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setFocusPainted(false);
+        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.addActionListener(e -> dialogo.dispose());
+        painel.add(btnCancelar);
+
+        dialogo.setContentPane(painel);
+        dialogo.setSize(460, 205);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+
+        if (!confirmou[0]) {
             retomarJogo();
             return;
         }
+
+        String slot = campoSlot.getText().trim();
 
         // Atualiza o waveAtual do jogador antes de salvar
         jogador.setWaveAtual(gerenciadorOndas.getWaveAtual());
 
         GerenciadorSaveGame saveGame = new GerenciadorSaveGame();
 
-        if (saveGame.existePartida(slot.trim())) {
+        if (saveGame.existePartida(slot)) {
             int confirmacao = JOptionPane.showConfirmDialog(
                     this,
-                    "Ja existe um save no slot '" + slot.trim() + "'. Deseja sobrescrever?",
+                    "Ja existe um save no slot '" + slot + "'. Deseja sobrescrever?",
                     "Save ja existe",
                     JOptionPane.YES_NO_OPTION,
                     JOptionPane.WARNING_MESSAGE
@@ -666,11 +798,14 @@ public class TelaJogo extends JFrame {
             }
         }
 
-        boolean salvo = saveGame.salvarNovaPartida(slot.trim(), jogador);
+        DadosPartida dados = new DadosPartida(slot, jogador);
+        dados.extrairTorresDoMapa(mapa);
+
+        boolean salvo = saveGame.salvarPartida(dados);
         if (salvo) {
             JOptionPane.showMessageDialog(
                     this,
-                    "Partida salva com sucesso no slot '" + slot.trim() + "'!",
+                    "Partida salva com sucesso no slot '" + slot + "'!",
                     "Jogo Salvo",
                     JOptionPane.INFORMATION_MESSAGE
             );

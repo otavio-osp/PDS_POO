@@ -20,6 +20,63 @@ public class DadosPartida {
     private int score;
     private int waveAtual;
     private String dataSalvamento;
+    private java.util.List<DadosTorre> torres = new java.util.ArrayList<>();
+
+    /**
+     * Representa os dados essenciais de uma tartaruga posicionada no tabuleiro.
+     */
+    public static class DadosTorre {
+        private String tipo;
+        private int linha;
+        private int coluna;
+        private int nivel;
+
+        public DadosTorre(String tipo, int linha, int coluna, int nivel) {
+            this.tipo = tipo;
+            this.linha = linha;
+            this.coluna = coluna;
+            this.nivel = Math.max(1, nivel);
+        }
+
+        public String toLinha() {
+            return "TORRE;" + tipo + ";" + linha + ";" + coluna + ";" + nivel;
+        }
+
+        public static DadosTorre fromLinha(String linhaStr) {
+            if (linhaStr == null || !linhaStr.startsWith("TORRE;")) {
+                throw new IllegalArgumentException("Linha de torre invalida: " + linhaStr);
+            }
+            String[] partes = linhaStr.split(";");
+            if (partes.length < 5) {
+                throw new IllegalArgumentException("Formato de torre incompleto: " + linhaStr);
+            }
+            return new DadosTorre(partes[1].trim(),
+                    Integer.parseInt(partes[2].trim()),
+                    Integer.parseInt(partes[3].trim()),
+                    Integer.parseInt(partes[4].trim()));
+        }
+
+        public br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga instanciar() {
+            br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga t;
+            if ("TartarugaDePente".equalsIgnoreCase(tipo)) {
+                t = new br.ufv.ccf313.projeto.model.tartaruga.TartarugaDePente(coluna, linha);
+            } else if ("TartarugaDeCouro".equalsIgnoreCase(tipo)) {
+                t = new br.ufv.ccf313.projeto.model.tartaruga.TartarugaDeCouro(coluna, linha);
+            } else {
+                t = new br.ufv.ccf313.projeto.model.tartaruga.TartarugaVerde(coluna, linha);
+            }
+
+            for (int i = 1; i < nivel && t.podeEvoluir(); i++) {
+                t.evoluir();
+            }
+            return t;
+        }
+
+        public String getTipo() { return tipo; }
+        public int getLinha() { return linha; }
+        public int getColuna() { return coluna; }
+        public int getNivel() { return nivel; }
+    }
 
     /**
      * Construtor a partir do identificador do slot e da instancia atual de Jogador.
@@ -193,6 +250,43 @@ public class DadosPartida {
 
     public void setDataSalvamento(String dataSalvamento) {
         this.dataSalvamento = dataSalvamento;
+    }
+
+    public java.util.List<DadosTorre> getTorres() {
+        return torres;
+    }
+
+    public void adicionarTorre(DadosTorre torre) {
+        if (torre != null) {
+            this.torres.add(torre);
+        }
+    }
+
+    /**
+     * Mapeia todas as tartarugas atualmente no tabuleiro para o save game.
+     */
+    public void extrairTorresDoMapa(br.ufv.ccf313.projeto.model.mapa.Mapa mapa) {
+        this.torres.clear();
+        if (mapa == null) return;
+
+        for (br.ufv.ccf313.projeto.model.mapa.Celula c : mapa.getCelulasComTartaruga()) {
+            br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga t = c.getTartaruga();
+            if (t != null) {
+                this.torres.add(new DadosTorre(t.getClass().getSimpleName(), c.getLinha(), c.getColuna(), t.getNivel()));
+            }
+        }
+    }
+
+    /**
+     * Recria e posiciona todas as tartarugas salvas dentro da instancia do Mapa.
+     */
+    public void restaurarTorresNoMapa(br.ufv.ccf313.projeto.model.mapa.Mapa mapa) {
+        if (mapa == null || this.torres == null) return;
+
+        for (DadosTorre dt : this.torres) {
+            br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga t = dt.instanciar();
+            mapa.colocarTartaruga(dt.getLinha(), dt.getColuna(), t);
+        }
     }
 
     @Override

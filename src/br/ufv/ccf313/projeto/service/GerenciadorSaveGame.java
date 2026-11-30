@@ -77,6 +77,14 @@ public class GerenciadorSaveGame {
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo, false))) {
             writer.write(dados.toLinhaArquivo());
             writer.newLine();
+
+            // Salva as torres posicionadas no tabuleiro
+            if (dados.getTorres() != null) {
+                for (DadosPartida.DadosTorre dt : dados.getTorres()) {
+                    writer.write(dt.toLinha());
+                    writer.newLine();
+                }
+            }
             return true;
         } catch (IOException e) {
             System.err.println("Erro ao salvar partida no slot '" + dados.getNomeSlot() + "': " + e.getMessage());
@@ -115,7 +123,19 @@ public class GerenciadorSaveGame {
         try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
             String linha = reader.readLine();
             if (linha != null && !linha.trim().isEmpty()) {
-                return DadosPartida.fromLinhaArquivo(linha);
+                DadosPartida dados = DadosPartida.fromLinhaArquivo(linha);
+                String linhaExtra;
+                while ((linhaExtra = reader.readLine()) != null) {
+                    linhaExtra = linhaExtra.trim();
+                    if (linhaExtra.startsWith("TORRE;")) {
+                        try {
+                            dados.adicionarTorre(DadosPartida.DadosTorre.fromLinha(linhaExtra));
+                        } catch (Exception ex) {
+                            System.err.println("Aviso: torre corrompida ignorada: " + linhaExtra);
+                        }
+                    }
+                }
+                return dados;
             }
         } catch (Exception e) {
             System.err.println("Erro ao carregar partida do slot '" + slot + "': " + e.getMessage());
@@ -144,7 +164,19 @@ public class GerenciadorSaveGame {
             try (BufferedReader reader = new BufferedReader(new FileReader(arq))) {
                 String linha = reader.readLine();
                 if (linha != null && !linha.trim().isEmpty()) {
-                    partidas.add(DadosPartida.fromLinhaArquivo(linha));
+                    DadosPartida dados = DadosPartida.fromLinhaArquivo(linha);
+                    String linhaExtra;
+                    while ((linhaExtra = reader.readLine()) != null) {
+                        linhaExtra = linhaExtra.trim();
+                        if (linhaExtra.startsWith("TORRE;")) {
+                            try {
+                                dados.adicionarTorre(DadosPartida.DadosTorre.fromLinha(linhaExtra));
+                            } catch (Exception ex) {
+                                // ignora linha defeituosa
+                            }
+                        }
+                    }
+                    partidas.add(dados);
                 }
             } catch (Exception e) {
                 System.err.println("Aviso: arquivo de save ignorado por erro de formato: " + arq.getName());
