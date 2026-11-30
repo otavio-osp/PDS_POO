@@ -1,5 +1,7 @@
 package br.ufv.ccf313.projeto.ui;
 
+import br.ufv.ccf313.projeto.exception.PosicaoInvalidaException;
+import br.ufv.ccf313.projeto.exception.WaveInvalidaException;
 import br.ufv.ccf313.projeto.model.Jogador;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 import br.ufv.ccf313.projeto.model.inimigo.LixoGarrafa;
@@ -58,6 +60,7 @@ public class TelaJogo extends JFrame {
     // Servicos oficiais do grupo
     private GerenciadorOndas gerenciadorOndas;
     private GerenciadorCombate gerenciadorCombate;
+    private int vidaAntesDaWave;
 
     // Estruturas da partida
     private Queue<InimigoLixo> filaSpawn;
@@ -201,16 +204,23 @@ public class TelaJogo extends JFrame {
     }
 
     private void carregarWaveAtual() {
+        this.vidaAntesDaWave = jogador.getVida();
         List<int[]> caminho = mapa.getCaminho();
         int posInicialX = (!caminho.isEmpty()) ? caminho.get(0)[1] : 0;
         int posInicialY = (!caminho.isEmpty()) ? caminho.get(0)[0] : 0;
 
-        List<InimigoLixo> inimigosDaWave = gerenciadorOndas.gerarInimigos(posInicialX, posInicialY);
-        for (InimigoLixo lixo : inimigosDaWave) {
-            lixo.definirCaminho(caminho);
-            filaSpawn.add(lixo);
+        try {
+            List<InimigoLixo> inimigosDaWave = gerenciadorOndas.gerarInimigos(posInicialX, posInicialY);
+            for (InimigoLixo lixo : inimigosDaWave) {
+                lixo.definirCaminho(caminho);
+                filaSpawn.add(lixo);
+            }
+        } catch (WaveInvalidaException | PosicaoInvalidaException e) {
+            System.err.println("Erro ao gerar inimigos da wave: " + e.getMessage());
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao iniciar onda", JOptionPane.ERROR_MESSAGE);
         }
-    }
+}
+    
 
     private void iniciarLoops() {
         inicioTurnoMs = System.currentTimeMillis();
@@ -260,7 +270,7 @@ public class TelaJogo extends JFrame {
         }
 
         // 2. Solta um novo lixo a cada 3 turnos (espacamento equilibrado)
-        if (contadorTicks % 3 == 1 && !filaSpawn.isEmpty()) {
+        if (contadorTicks % 2 == 1 && !filaSpawn.isEmpty()) {
             InimigoLixo novo = filaSpawn.poll();
             progressoCaminhoAnterior.put(novo, -1.0); // Entra deslizando pela margem esquerda
             progressoCaminhoAtual.put(novo, 0.0);
@@ -323,16 +333,34 @@ public class TelaJogo extends JFrame {
         // 6. Fim de jogo ou avanco de wave
         if (jogador.getVida() <= 0) {
             pararLoops();
-            mostrarGameOver();
+            exibirModalDerrotaWave(); 
         } else if (filaSpawn.isEmpty() && gerenciadorOndas.waveCompleta(inimigosAtivos)) {
             if (gerenciadorOndas.jogoCompleto(inimigosAtivos)) {
                 pararLoops();
                 mostrarVitoria();
             } else {
-                gerenciadorOndas.avancarWave();
-                contadorTicks = 0;
-                carregarWaveAtual();
-                atualizarHUD();
+                try {
+                    int waveConcluida = gerenciadorOndas.getWaveAtual();
+
+                    pararLoops();
+
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "VITÓRIAAAA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
+                            "Wave Concluída!",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
+
+                    gerenciadorOndas.avancarWave();
+                    contadorTicks = 0;
+                    carregarWaveAtual();
+                    atualizarHUD();
+
+                    iniciarLoops(); // <-- se o VS Code sublinhar em vermelho, troque pelo nome do seu timer (ex: timerJogo.start())
+                } catch (WaveInvalidaException e) {
+                    pararLoops();
+                    JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao avançar wave", JOptionPane.ERROR_MESSAGE);
+                }
             }
         }
     }
@@ -728,4 +756,77 @@ public class TelaJogo extends JFrame {
             Toolkit.getDefaultToolkit().sync();
         }
     }
+
+    private void exibirModalDerrotaWave() {
+    Object[] opcoes = { "Excluir Wave e Tentar Novamente", "Voltar para Tela de Início" };
+
+    int escolha = JOptionPane.showOptionDialog(
+            this,
+            "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\n"
+            + "O que deseja fazer?",
+            "Derrota na Wave",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.ERROR_MESSAGE,
+            null,
+            opcoes,
+            opcoes[0]
+    );
+
+    if (escolha == JOptionPane.YES_OPTION) {
+        reiniciarWaveAtual();
+    } else {
+        voltarParaTelaInicio();
+    }
 }
+
+    private void reiniciarWaveAtual() {
+        try {
+            // 1. Limpa os rastreadores auxiliares da tela
+            progressoCaminhoAnterior.clear();
+            progressoCaminhoAtual.clear();
+            contadorPassosRede.clear();
+            contadorTicks = 0;
+
+            // 2. Restaura a vida do jogador para o valor que tinha antes da wave
+            jogador.restaurarVida(vidaAntesDaWave);
+
+            // 3. Pega a posição inicial do caminho
+            List<int[]> caminho = mapa.getCaminho();
+            int posInicialX = (!caminho.isEmpty()) ? caminho.get(0)[1] : 0;
+            int posInicialY = (!caminho.isEmpty()) ? caminho.get(0)[0] : 0;
+
+            filaSpawn.clear();
+            List<InimigoLixo> novaOnda = gerenciadorOndas.reiniciarOndaAtual(inimigosAtivos, posInicialX, posInicialY);
+
+            for (InimigoLixo lixo : novaOnda) {
+                lixo.definirCaminho(caminho);
+                filaSpawn.add(lixo);
+            }
+
+            // 5. Atualiza a interface e religa os loops do jogo
+            atualizarHUD();
+            repaint();
+            iniciarLoops(); // <-- VERIFIQUE O NOME EXATO DESTE MÉTODO NA SUA TELA
+
+        } catch (WaveInvalidaException | PosicaoInvalidaException e) {
+            JOptionPane.showMessageDialog(this, "Erro ao reiniciar wave: " + e.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+        private void voltarParaTelaInicio() {
+        pararLoops();
+
+        // Fecha a janela atual onde a TelaJogo está aberta
+        java.awt.Window janelaAtual = javax.swing.SwingUtilities.getWindowAncestor(this);
+        if (janelaAtual != null) {
+            janelaAtual.dispose();
+        } else if (this instanceof java.awt.Window) {
+            ((java.awt.Window) this).dispose();
+        }
+
+        // Abre a TelaPrincipal novamente
+        new TelaPrincipal().setVisible(true);
+    }
+}
+
+
