@@ -81,39 +81,54 @@ public class GerenciadorRanking {
     // Chamada pela logica de Game Over ao fim de cada partida
     // Cria a pasta data/ e o arquivo automaticamente se nao existirem
     public void salvarPartida(String nome, int score, int wave) {
+        String nomeSanitizado = (nome != null && !nome.trim().isEmpty())
+                ? nome.trim().replace(";", "")
+                : "Jogador";
+
         File arquivo = new File(CAMINHO_ARQUIVO);
-        arquivo.getParentFile().mkdirs();
+        if (arquivo.getParentFile() != null) {
+            arquivo.getParentFile().mkdirs();
+        }
+
         try (BufferedWriter writer = new BufferedWriter(new FileWriter(arquivo, true))) {
-            writer.write(nome + ";" + score + ";" + wave);
+            writer.write(nomeSanitizado + ";" + score + ";" + wave);
             writer.newLine();
+            writer.flush();
         } catch (IOException e) {
-            System.out.println("Erro ao salvar partida no arquivo: " + e.getMessage());
+            System.err.println("Erro ao salvar partida no ranking: " + e.getMessage());
         }
     }
 
     // Le o arquivo ranking.txt e carrega todos os registros na lista em memoria
     // Retorna a lista ordenada por score (maior primeiro)
     // Se o arquivo nao existir, retorna lista vazia sem erro
-    // Se qualquer linha estiver malformada, aborta a leitura toda e imprime o erro no console
     public List<RegistroRanking> carregarDoArquivo() {
         records.clear();
         File arquivo = new File(CAMINHO_ARQUIVO);
-        if (!arquivo.exists()) {
+        if (!arquivo.exists() || !arquivo.isFile()) {
             return new ArrayList<>();
         }
         try (BufferedReader reader = new BufferedReader(new FileReader(arquivo))) {
             String linha;
             while ((linha = reader.readLine()) != null) {
-                String[] partes = linha.split(";");
-                String nome = partes[0];
-                int score = Integer.parseInt(partes[1]);
-                int wave = Integer.parseInt(partes[2]);
-                records.add(new RegistroRanking(nome, score, wave));
+                if (linha.trim().isEmpty()) {
+                    continue;
+                }
+                try {
+                    String[] partes = linha.split(";");
+                    if (partes.length >= 3) {
+                        String nome = partes[0].trim();
+                        int score = Integer.parseInt(partes[1].trim());
+                        int wave = Integer.parseInt(partes[2].trim());
+                        records.add(new RegistroRanking(nome, score, wave));
+                    }
+                } catch (NumberFormatException e) {
+                    System.err.println("Aviso: linha malformada ignorada no ranking: " + linha);
+                }
             }
             Collections.sort(records);
-        } catch (IOException | NumberFormatException | ArrayIndexOutOfBoundsException e) {
-            System.out.println("Erro ao carregar ranking do arquivo: " + e.getMessage());
-            records.clear();
+        } catch (IOException e) {
+            System.err.println("Erro ao ler arquivo de ranking: " + e.getMessage());
         }
         return new ArrayList<>(records);
     }

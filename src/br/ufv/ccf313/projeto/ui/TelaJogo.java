@@ -81,6 +81,7 @@ public class TelaJogo extends JFrame {
     private long inicioTurnoMs;
     private long tempoPausadoMs = 0;
     private int contadorTicks = 0;
+    private boolean rankingRegistrado = false;
 
     // Imagens do mapa e telas auxiliares
     private Image imgFundoMapa;
@@ -668,9 +669,16 @@ public class TelaJogo extends JFrame {
         dialogo.setVisible(true);
     }
 
+    private void registrarRanking() {
+        if (!rankingRegistrado && jogador != null && gerenciadorOndas != null) {
+            rankingRegistrado = true;
+            GerenciadorRanking ranking = new GerenciadorRanking();
+            ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
+        }
+    }
+
     public void mostrarGameOver() {
-        GerenciadorRanking ranking = new GerenciadorRanking();
-        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
+        registrarRanking();
         JOptionPane.showMessageDialog(this,
                 "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
                 "Fim de Jogo", JOptionPane.INFORMATION_MESSAGE);
@@ -678,11 +686,52 @@ public class TelaJogo extends JFrame {
     }
 
     public void mostrarVitoria() {
-        GerenciadorRanking ranking = new GerenciadorRanking();
-        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
-        JOptionPane.showMessageDialog(this,
-                "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
-                "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
+        registrarRanking();
+
+        Image imgVitoriaTodas = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_vitoria_todas_waves.png");
+
+        if (imgVitoriaTodas == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
+                    "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
+            voltarAoMenu();
+            return;
+        }
+
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        final String textoScore = String.valueOf(jogador.getScore());
+        final String textoWave = gerenciadorOndas.getWaveAtual() + "/" + gerenciadorOndas.getTotalWaves();
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.drawImage(imgVitoriaTodas, 0, 0, getWidth(), getHeight(), this);
+
+                // Desenha os valores dinamicos logo apos "SCORE:" e "WAVE:"
+                g2.setFont(new Font("Monospaced", Font.BOLD, 26));
+                g2.setColor(Color.WHITE);
+                g2.drawString(textoScore, 318, 234);
+                g2.drawString(textoWave, 325, 272);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Botao OK centralizado na base da placa (600x390)
+        JButton btnOk = criarBotaoModal(176, 286, 248, 52);
+        btnOk.addActionListener(e -> dialogo.dispose());
+
+        painel.add(btnOk);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(600, 390);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+
         voltarAoMenu();
     }
 
@@ -1022,6 +1071,7 @@ public class TelaJogo extends JFrame {
 
         private void voltarParaTelaInicio() {
         pararLoops();
+        registrarRanking();
 
         // Fecha a janela atual onde a TelaJogo está aberta
         java.awt.Window janelaAtual = javax.swing.SwingUtilities.getWindowAncestor(this);
