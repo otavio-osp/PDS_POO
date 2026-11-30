@@ -629,10 +629,10 @@ public class TelaJogo extends JFrame {
                 g2.drawImage(imgVitoriaTodas, 0, 0, getWidth(), getHeight(), this);
 
                 // Desenha os valores dinamicos logo apos "SCORE:" e "WAVE:"
-                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
+                g2.setFont(new Font("Monospaced", Font.BOLD, 26));
                 g2.setColor(Color.WHITE);
-                g2.drawString(textoScore, 315, 232);
-                g2.drawString(textoWave, 315, 270);
+                g2.drawString(textoScore, 318, 234);
+                g2.drawString(textoWave, 325, 272);
             }
         };
         painel.setOpaque(false);
