@@ -85,21 +85,56 @@ public class TelaHistorico extends JFrame {
         btnLimpar.setFocusPainted(false);
         btnLimpar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnLimpar.addActionListener(e -> {
-            int conf = JOptionPane.showConfirmDialog(this,
-                    "Deseja apagar todo o historico do ranking?",
-                    "Limpar Historico",
-                    JOptionPane.YES_NO_OPTION);
-            if (conf == JOptionPane.YES_OPTION) {
+            Image imgApagar = carregarImagem(base + "telas_auxiliares/tela_apagar_ranking.png");
+            if (imgApagar == null) {
+                int conf = JOptionPane.showConfirmDialog(this,
+                        "Deseja apagar todo o historico do ranking?",
+                        "Limpar Historico", JOptionPane.YES_NO_OPTION);
+                if (conf == JOptionPane.YES_OPTION) {
+                    gerenciador.limparHistorico();
+                    for (JLabel lbl : labelsPosicoes) {
+                        lbl.setText("---");
+                    }
+                }
+                return;
+            }
+
+            javax.swing.JDialog dialogo = new javax.swing.JDialog(this, true);
+            dialogo.setUndecorated(true);
+            dialogo.setBackground(new Color(0, 0, 0, 0));
+
+            JPanel painelModal = new JPanel() {
+                @Override
+                protected void paintComponent(Graphics g) {
+                    super.paintComponent(g);
+                    g.drawImage(imgApagar, 0, 0, getWidth(), getHeight(), this);
+                }
+            };
+            painelModal.setOpaque(false);
+            painelModal.setLayout(null);
+
+            // Botao SIM (esquerda - tartaruga brava)
+            JButton btnSim = criarBotaoInvisivel(160, 242, 132, 48);
+            btnSim.addActionListener(ev -> {
                 gerenciador.limparHistorico();
                 for (JLabel lbl : labelsPosicoes) {
                     lbl.setText("---");
                 }
-            }
-        });
-        painel.add(btnLimpar);
+                dialogo.dispose();
+            });
 
-        setContentPane(painel);
-    }
+            // Botao NAO (direita - tartaruga feliz)
+            JButton btnNao = criarBotaoInvisivel(304, 242, 132, 48);
+            btnNao.addActionListener(ev -> dialogo.dispose());
+
+            painelModal.add(btnSim);
+            painelModal.add(btnNao);
+
+            dialogo.setContentPane(painelModal);
+            dialogo.setSize(600, 390);
+            dialogo.setLocationRelativeTo(this);
+            dialogo.setVisible(true);
+        });
 
     private JButton criarBotaoInvisivel(int x, int y, int largura, int altura) {
         JButton btn = new JButton();

@@ -603,9 +603,51 @@ public class TelaJogo extends JFrame {
     public void mostrarVitoria() {
         GerenciadorRanking ranking = new GerenciadorRanking();
         ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
-        JOptionPane.showMessageDialog(this,
-                "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
-                "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
+
+        Image imgVitoriaTodas = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_vitoria_todas_waves.png");
+
+        if (imgVitoriaTodas == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
+                    "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
+            voltarAoMenu();
+            return;
+        }
+
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        final String textoScore = String.valueOf(jogador.getScore());
+        final String textoWave = gerenciadorOndas.getWaveAtual() + "/" + gerenciadorOndas.getTotalWaves();
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.drawImage(imgVitoriaTodas, 0, 0, getWidth(), getHeight(), this);
+
+                // Desenha os valores dinamicos logo apos "SCORE:" e "WAVE:"
+                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
+                g2.setColor(Color.WHITE);
+                g2.drawString(textoScore, 315, 232);
+                g2.drawString(textoWave, 315, 270);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Botao OK centralizado na base da placa (600x390)
+        JButton btnOk = criarBotaoModal(176, 286, 248, 52);
+        btnOk.addActionListener(e -> dialogo.dispose());
+
+        painel.add(btnOk);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(600, 390);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+
         voltarAoMenu();
     }
 
