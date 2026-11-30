@@ -150,41 +150,77 @@ A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagram
 \textit{\textbf{[Pendente]} Exportar os diagramas atualizados para imagem e inseri-los nesta seção após a conclusão dos módulos restantes.}
 
 \section{Funcionalidades Implementadas (5 CRUDs Completos)}
-\begin{enumerate}
-    \item \textbf{Gerenciamento de Ranking e Recordes (Concluído):} Implementado em \texttt{GerenciadorRanking} e \texttt{RegistroRanking}, com persistência em \path{data/ranking.txt} e integração às telas \texttt{TelaHistorico} e \texttt{TelaJogo}.
-    \begin{itemize}
-        \item \textit{Create:} cadastro em memória (\texttt{adicionarRegistro}) e gravação em arquivo ao fim da partida (\texttt{salvarPartida});
-        \item \textit{Read:} busca por nome (\texttt{buscarRegistro}), listagem ordenada (\texttt{getTopRegistros}, \texttt{listarTodos}) e leitura do arquivo (\texttt{carregarDoArquivo});
-        \item \textit{Update:} alteração de pontuação e ondas sobrevividas (\texttt{atualizarRegistro});
-        \item \textit{Delete:} remoção individual (\texttt{removerRegistro}) e limpeza completa do histórico (\texttt{limparHistorico}).
-    \end{itemize}
 
-    \item \textbf{Gerenciamento de Torres no Tabuleiro (Concluído):} Implementado entre \texttt{TorreTartaruga}, \texttt{Mapa}, \texttt{Celula} e \texttt{TelaJogo}.
-    \begin{itemize}
-        \item \textit{Create:} compra de tartarugas (\texttt{TartarugaVerde}, \texttt{TartarugaDePente} ou \texttt{TartarugaDeCouro}) e posicionamento em células livres (\texttt{TelaJogo.processarCompra} e \texttt{Mapa.colocarTartaruga});
-        \item \textit{Read:} consulta de torres ativas no mapa (\texttt{Mapa.getCelulasComTartaruga}) e exibição dos atributos atuais (nível, dano, alcance, velocidade e valor de venda) no modal da torre;
-        \item \textit{Update:} evolução de nível até o máximo (\texttt{NIVEL\_MAXIMO = 3}) via \texttt{TelaJogo.processarUpgrade} e \texttt{TorreTartaruga.evoluir()};
-        \item \textit{Delete:} venda da torre via \texttt{TelaJogo.processarVenda} e \texttt{Mapa.removerTartaruga}, liberando a célula e reembolsando 70\% do total investido (\texttt{getValorVenda()}).
-    \end{itemize}
+O sistema foi concebido para atender rigorosamente aos requisitos do projeto prático através da implementação de 5 subsistemas com ciclo de vida completo de operações \textbf{CRUD} (\textit{Create, Read, Update, Delete}), combinando lógica de domínio, persistência em arquivos de texto e telas de interação com o usuário:
 
-    \item \textbf{Gerenciamento de Jogador e Perfis (Concluído):} Implementado em \texttt{Jogador} e \texttt{GerenciadorJogador}, mantendo o controle de estado em partida e adicionando persistência de perfis em \path{data/jogadores.txt}.
-    \begin{itemize}
-        \item \textit{Create:} cadastro de novo perfil com verificação de duplicidade (\texttt{GerenciadorJogador.criarPerfil});
-        \item \textit{Read:} busca individual por nome (\texttt{buscarPerfil}), listagem completa (\texttt{listarPerfis}), contagem (\texttt{totalPerfis}) e carregamento do arquivo (\texttt{carregarDoArquivo});
-        \item \textit{Update:} edição do título de exibição (\texttt{atualizarTitulo}), renomeação de perfil (\texttt{atualizarNome}) e registro de vitórias, derrotas e conchas acumuladas ao fim das partidas (\texttt{registrarResultadoPartida});
-        \item \textit{Delete:} remoção individual de perfil (\texttt{removerPerfil}) e limpeza completa dos perfis (\texttt{limparTodosPerfis}), com gravação automática em arquivo (\texttt{salvarNoArquivo}).
-    \end{itemize}
+\subsection{CRUD 1: Gerenciamento de Ranking e Recordes}
+Implementado pelas classes \texttt{GerenciadorRanking.java} e \texttt{RegistroRanking.java}, com persistência no arquivo texto delimitado \path{data/ranking.txt}:
+\begin{itemize}
+    \item \textbf{Cálculo de Pontuação e Gatilho:} Durante a partida, cada inimigo destruído pelas tartarugas incrementa o score do jogador de acordo com o tipo de resíduo. Ao final da partida (seja por vitória na Wave 4, derrota ou encerramento manual), a \texttt{TelaJogo} aciona \texttt{registrarRanking()} de forma atômica (controlada pela flag booleana \texttt{rankingRegistrado}), impedindo registros duplicados.
+    \item \textbf{Create (Gravação):} O método \texttt{salvarPartida(nome, score, wave)} instancia um novo \texttt{RegistroRanking} com carimbo de data/hora atual (\texttt{LocalDateTime}) e persiste a linha no formato padronizado:
+    \begin{quote}
+    \texttt{<Nome>;<Score>;<WaveAlcancada>;<dd/MM/yyyy HH:mm:ss>}
+    \end{quote}
+    A escrita utiliza \texttt{BufferedWriter} e \texttt{FileWriter(..., true)} em modo \textit{append}, com invocação explícita de \texttt{flush()} para assegurar que os dados sejam imediatamente descarregados no disco físico.
+    \item \textbf{Read (Consulta e Resiliência):} O método \texttt{carregarDoArquivo()} lê o arquivo linha por linha. Caso alguma linha apresente formato inválido ou corrompido, o sistema captura a exceção pontualmente e descarta apenas aquela linha, prosseguindo na leitura das demais. Os registros válidos são ordenados automaticamente em ordem decrescente de pontuação via \texttt{Collections.sort} com comparador customizado (\texttt{Integer.compare(r2.getScore(), r1.getScore())}). O método \texttt{getTopRegistros(10)} retorna o Top 10 para exibição na \texttt{TelaHistorico}, enquanto \texttt{buscarRegistro(nome)} localiza pontuações por jogador.
+    \item \textbf{Update (Atualização de Recorde):} O método \texttt{atualizarRegistro(nome, novoScore, novaWave)} busca o registro existente pelo nome do jogador. Caso a nova pontuação seja superior, os atributos de score e wave são atualizados, reordenando a lista e reescrevendo o arquivo \path{data/ranking.txt}.
+    \item \textbf{Delete (Exclusão e Limpeza):} O método \texttt{removerRegistro(nome)} remove individualmente a entrada de um jogador e regrava o arquivo. Na interface gráfica (\texttt{TelaHistorico}), o botão \textbf{Limpar Histórico} invoca \texttt{limparHistorico()}, que esvazia a coleção em memória e recria o arquivo de ranking vazio com confirmação prévia via diálogo modal.
+\end{itemize}
 
-    \item \textbf{Gerenciamento de Ondas de Resíduos:} \textit{\textbf{[Pendente]} O serviço \texttt{GerenciadorOndas} já gera ondas progressivas e verifica a conclusão de cada fase. Falta concluir e documentar o CRUD completo de configuração/remoção de ondas.}
-
-    \item \textbf{Gerenciamento de Partidas Salvas (Save Game) (Concluído):} Implementado em \texttt{DadosPartida}, \texttt{GerenciadorSaveGame} e integrado na interface gráfica por meio de \texttt{TelaSaveGame} e \texttt{TelaJogo}, com persistência no arquivo texto \path{data/saves.txt}.
+\subsection{CRUD 2: Gerenciamento de Torres no Tabuleiro}
+Implementado pela interação entre \texttt{TorreTartaruga.java} (e suas subclasses \texttt{TartarugaVerde}, \texttt{TartarugaDeCouro}, \texttt{TartarugaDePente}), \texttt{Mapa.java}, \texttt{Celula.java} e os ouvintes de mouse da \texttt{TelaJogo.java}:
+\begin{itemize}
+    \item \textbf{Estrutura Espacial:} O tabuleiro possui grade matricial de $10 \times 14$ células de 64 pixels. Apenas as 17 células demarcadas na areia como \texttt{TipoCelula.LIVRE} podem receber torres defensoras; o leito do rio (\texttt{CAMINHO}) e o cenário inacessível (\texttt{BLOQUEADA}) rejeitam alocações com lançamento de \texttt{PosicaoInvalidaException}.
+    \item \textbf{Create (Compra e Posicionamento):} Ao clicar em uma célula livre, abre-se o modal temático de compra exibindo as opções:
     \begin{itemize}
-        \item \textit{Create:} criação de novo slot de save via \texttt{GerenciadorSaveGame.salvarPartida(DadosPartida)}, capturando instantaneamente o nome do slot, os dados do jogador (vidas, conchas, pontuação e onda atual), a data/hora do registro e a lista completa de torres posicionadas no tabuleiro (\texttt{DadosPartida.extrairTorresDoMapa});
-        \item \textit{Read:} verificação de existência (\texttt{existePartida}), carregamento e reconstituição do estado completo da partida (\texttt{carregarPartida}), restauração dos parâmetros do jogador (\texttt{carregarPartidaComRestauracao}) e listagem completa dos slots salvos (\texttt{listarPartidas});
-        \item \textit{Update:} atualização e sobrescrita de progresso em slot existente com confirmação do usuário (\texttt{atualizarProgresso} e \texttt{salvarPartida}), preservando o identificador do slot e renovando o estado da partida e suas defesas;
-        \item \textit{Delete:} exclusão seletiva de slot salvo (\texttt{excluirPartida}) e limpeza total do arquivo de saves (\texttt{excluirTodasPartidas}), com sincronização imediata no disco.
+        \item \textit{Tartaruga Verde:} Custo de 100 conchas (balanceada: dano 15, alcance 2, velocidade 2);
+        \item \textit{Tartaruga de Pente:} Custo de 120 conchas (especialista em alcance e cadência: dano 10, alcance 3, velocidade 3);
+        \item \textit{Tartaruga de Couro:} Custo de 150 conchas (ataque pesado de alto impacto: dano 30, alcance 2, velocidade 1).
     \end{itemize}
-\end{enumerate}
+    Confirmada a compra e havendo saldo de conchas suficiente em \texttt{Jogador}, a torre é instanciada, adicionada à célula (\texttt{celula.setTorre(torre)}), o tipo da célula passa a \texttt{OCUPADA}, sua orientação visual inicial é configurada para o sul (\texttt{"south"}) e as conchas correspondentes são debitadas do jogador.
+    \item \textbf{Read (Inspeção de Status):} O clique em uma célula ocupada abre o modal de inspeção e aprimoramento, detalhando o nível atual (1 a 3), dano de combate, alcance em blocos, cadência de disparos e o valor estimado de revenda daquela unidade.
+    \item \textbf{Update (Evolução / Upgrade):} O método \texttt{processarUpgrade(celula)} valida o nível máximo (\texttt{NIVEL\_MAXIMO = 3}) e o saldo de conchas. A cada upgrade (custo padrão de 30 conchas), o método polimórfico \texttt{evoluir()} eleva o dano base e parâmetros de velocidade/alcance da espécie, incrementando o nível através do método encapsulado \texttt{incrementarNivel()}.
+    \item \textbf{Delete (Venda e Desalocação):} Caso o jogador opte por vender a torre, o método \texttt{processarVenda(celula)} desvincula a torre da célula (\texttt{celula.removerTorre()}), altera o estado da célula de volta para \texttt{LIVRE}, remove seu mapeamento de direção e reembolsa imediatamente ao jogador 70\% de todo o investimento acumulado naquela unidade (custo de compra + custos de upgrades realizados), calculado por \texttt{torre.getValorVenda()}.
+\end{itemize}
+
+\subsection{CRUD 3: Gerenciamento de Jogador e Perfis}
+Implementado por \texttt{Jogador.java} e \texttt{GerenciadorJogador.java}, controlando tanto o estado volátil da partida em curso quanto o histórico persistente do perfil do usuário em \path{data/jogadores.txt}:
+\begin{itemize}
+    \item \textbf{Create (Criação de Perfil):} O método \texttt{criarPerfil(nome)} cadastra um novo jogador com valores padrão (15 vidas na praia, 150 conchas iniciais, score zero, Wave 1, zero vitórias/derrotas e título honorífico \textit{"Protetor da Praia"}), gravando o novo registro no arquivo de perfis com verificação estrita de duplicidade.
+    \item \textbf{Read (Consulta de Estatísticas):} Permite recuperar perfis cadastrados através de \texttt{buscarPerfil(nome)} ou obter a relação completa por \texttt{listarPerfis()}. Disponibiliza métricas históricas consolidadas como taxa de vitórias, total de conchas coletadas e ondas completadas.
+    \item \textbf{Update (Atualização de Estado e Conquistas):} Durante a partida, \texttt{Jogador} atualiza dinamicamente vida (\texttt{receberDano}, \texttt{restaurarVida}), saldo de conchas (\texttt{adicionarDinheiro}, \texttt{gastarDinheiro}), score e avanço de ondas (\texttt{avancarWave}, \texttt{setWaveAtual}). Ao fim da partida, \texttt{registrarResultadoPartida(nome, vitoria, conchas)} consolida vitórias, derrotas e saldo acumulado. Adicionalmente, o jogador pode alterar seu título honorífico através de \texttt{atualizarTitulo(nome, novoTitulo)}.
+    \item \textbf{Delete (Remoção de Perfil):} O método \texttt{removerPerfil(nome)} exclui os dados cadastrais e histórico do jogador do arquivo de persistência, e \texttt{limparTodosPerfis()} permite a reinicialização completa da base de perfis.
+\end{itemize}
+
+\subsection{CRUD 4: Gerenciamento de Ondas de Resíduos}
+Implementado por \texttt{GerenciadorOndas.java} e integrado à fila de \textit{spawn} e aos temporizadores da \texttt{TelaJogo.java}:
+\begin{itemize}
+    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarOnda(numeroWave, posX, posY)} cria listas encadeadas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves. A composição distribui sacolas plásticas (\texttt{LixoPlastico} - rápidas e frágeis), garrafas PET (\texttt{LixoGarrafa} - velocidade média e resistência padrão) e redes de pesca fantasmas (\texttt{LixoRede} - movimento contínuo e blindagem alta).
+    \item \textbf{Read (Monitoramento da Onda):} A interface consulta o estado da onda ativa em tempo real através de \texttt{getWaveAtual()}, número de resíduos restantes na fila de surgimento (\texttt{filaSpawn.size()}) e contagem de resíduos ativos em combate (\texttt{inimigosAtivos.size()}). O HUD superior reflete o indicador \texttt{Wave: X / 4}.
+    \item \textbf{Update (Reinício e Recuperação de Wave):} Em caso de derrota na onda ou falha de estratégia, o método \texttt{reiniciarOndaAtual(inimigosAtivos, posX, posY)} limpa a lista de resíduos em campo, reseta seus pontos de vida, reinicia o percurso a partir do ponto de entrada do rio e restaura a vida da praia ao valor registrado no início daquela onda específica (\texttt{vidaAntesDaWave}), permitindo ao jogador tentar novamente com o mesmo saldo e torres posicionadas.
+    \item \textbf{Delete (Finalização e Limpeza):} Conforme cada resíduo tem seus pontos de vida zerados pelos ataques das tartarugas, ele é removido da lista ativa; ao final de todos os resíduos da onda sem que as vidas da praia se esgotem, a onda é concluída e liberada da memória, avançando para a onda seguinte até a tela final de vitória.
+\end{itemize}
+
+\subsection{CRUD 5: Gerenciamento de Partidas Salvas (Save Game)}
+Implementado por \texttt{DadosPartida.java}, \texttt{GerenciadorSaveGame.java} e com interfaces dedicadas em \texttt{TelaSaveGame.java} e \texttt{TelaJogo.java}, gravando o estado integral em \path{data/saves.txt}:
+\begin{itemize}
+    \item \textbf{Formato Estruturado de Persistência:} O arquivo armazena os dados em formato tabular delimitado por ponto e vírgula, serializando as defesas através de uma sub-lista compacta de tokens:
+    \begin{quote}
+    \small
+    \texttt{<Slot>;<NomeJogador>;<Vida>;<Dinheiro>;<Score>;<Wave>;<dd/MM/yyyy HH:mm:ss>;<Torres>}
+    \end{quote}
+    Onde \texttt{<Torres>} codifica cada defensor na forma \texttt{especie:linha:coluna:nivelUpgrade|...} (exemplo: \texttt{VERDE:4:2:1|COURO:6:8:2}).
+    \item \textbf{Create (Salvar Partida em Andamento):} Durante o combate, o jogador clica no botão \textbf{Salvar Jogo} na barra superior do jogo. O temporizador da partida é pausado (\texttt{pausarJogo()}) e abre-se o modal gráfico solicitando o nome do slot de save. Confirmado o nome, o método \texttt{DadosPartida.extrairTorresDoMapa(mapa)} varre as células matriciais e cataloga espécie, coordenadas e nível de upgrade de cada tartaruga. Em seguida, \texttt{GerenciadorSaveGame.salvarPartida(dados)} grava o registro no disco e emite mensagem temática de confirmação.
+    \item \textbf{Read (Listagem e Carregamento Fiel):} No menu principal (\texttt{TelaPrincipal}), o botão \textbf{Carregar Jogo} abre a \texttt{TelaSaveGame}. O método \texttt{listarPartidas()} processa o arquivo e renderiza cartões visuais para cada slot com nome, data de criação, wave e pontuação. Ao selecionar um slot e clicar em \textbf{Carregar}:
+    \begin{enumerate}
+        \item O jogador é reconstituído com seus atributos exatos (\texttt{Jogador.restaurarVida}, saldo de conchas, pontuação e wave);
+        \item O tabuleiro é reinicializado e as torres salvas são reinstanciadas e posicionadas exatamente em suas coordenadas e níveis de evolução originais (\texttt{DadosPartida.restaurarTorresNoMapa});
+        \item Todas as tartarugas têm sua orientação direcional apontada para o sul (\texttt{"south"});
+        \item A nova janela da \texttt{TelaJogo} é aberta pronta para a retomada do combate.
+    \end{enumerate}
+    \item \textbf{Update (Sobrescrita e Atualização de Progresso):} Caso o jogador informe um nome de slot já existente, o método \texttt{existePartida(slot)} detecta a colisão e dispara uma janela modal de confirmação (\texttt{mostrarConfirmacaoSave}): \textit{"Já existe um save no slot X. Deseja sobrescrever?"}. Aceita a confirmação, o registro anterior é substituído preservando o identificador do slot e renovando todo o estado do jogo. O serviço também dispõe de \texttt{atualizarProgresso(slot, novaVida, novoDinheiro, novoScore, novaWave)} para atualizações programáticas.
+    \item \textbf{Delete (Exclusão Seletiva e Limpeza Total):} Na \texttt{TelaSaveGame}, o jogador pode selecionar qualquer slot e clicar em \textbf{Excluir Save}. O sistema exibe um diálogo modal de confirmação e, com o aval do usuário, aciona \texttt{excluirPartida(slot)}, que regrava o arquivo preservando os demais saves intactos. O método \texttt{excluirTodasPartidas()} oferece a limpeza integral do arquivo quando solicitada.
+\end{itemize}
 
 \subsection{Subsistema de Combate, Detecção de Alcance e Resolução de Dano}
 

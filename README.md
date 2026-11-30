@@ -33,15 +33,39 @@ Para manter o desenvolvimento estruturado e garantir a colaboração ativa no Gi
 
 ---
 
-## 3. Planejamento das 5 Funcionalidades Completas (CRUD)
+## 3. Detalhamento das 5 Funcionalidades Completas (CRUD)
 
-O sistema contempla 5 funcionalidades completas com operações de Create, Read, Update e Delete:
+O sistema contempla 5 subsistemas com ciclo de vida completo de operações **CRUD** (*Create, Read, Update, Delete*):
 
-1. **Gerenciamento de Ranking e Recordes** *(Implementada e Aprimorada)*: Cadastrar pontuação, consultar Top 10 ordenado decrescente, atualizar pontuação de jogadores existentes e excluir registros. Aprimorado com leitura linha a linha tolerante a falhas, higienização de strings e gravação segura com `flush()`.
-2. **Gerenciamento de Torres no Tabuleiro** *(Implementada)*: Comprar/posicionar tartarugas em slots livres, consultar propriedades no grid, realizar upgrade (até Nível 3) e vender/remover unidades com reembolso.
-3. **Gerenciamento de Jogador e Perfis** *(Planejada)*: Cadastro de jogador, consulta de estatísticas, edição de preferências e exclusão de perfil.
-4. **Gerenciamento de Ondas de Dejetos** *(Implementada)*: Criação e configuração de ondas progressivas, consulta de inimigos da onda, escalonamento de dificuldade e reinício de ondas.
-5. **Gerenciamento de Partidas Salvas (Save Game)** *(Implementada)*: CRUD completo para salvar estado completo da partida (slot, jogador, vidas, conchas, score, wave e posicionamento/evolução de todas as torres no tabuleiro) em arquivo de texto (`data/saves.txt`), listar slots salvos, atualizar/sobrescrever progresso e excluir partidas salvas via `GerenciadorSaveGame` e tela interativa `TelaSaveGame`.
+### 1. Gerenciamento de Ranking e Recordes (`GerenciadorRanking`, `RegistroRanking`)
+* **Create:** Gravação atômica da pontuação final ao término da partida (`salvarPartida`), gravando `<Nome>;<Score>;<Wave>;<DataHora>` em `data/ranking.txt` com `flush()` imediato.
+* **Read:** Leitura resiliente (`carregarDoArquivo`) que descarta linhas avulsas corrompidas sem travar o jogo; ordenação decrescente por pontuação e recuperação do Top 10 (`getTopRegistros(10)`) na `TelaHistorico`.
+* **Update:** Atualização automática de score e onda alcançada (`atualizarRegistro`) caso o jogador supere seu recorde anterior.
+* **Delete:** Exclusão seletiva por jogador (`removerRegistro`) e limpeza total do histórico (`limparHistorico`) com confirmação modal gráfica.
+
+### 2. Gerenciamento de Torres no Tabuleiro (`TorreTartaruga`, `Mapa`, `Celula`)
+* **Create:** Compra de espécies (`TartarugaVerde`, `TartarugaDePente`, `TartarugaDeCouro`) com custos diferenciados em conchas e posicionamento em slots livres da areia, inicializando orientação visual ao sul (`"south"`).
+* **Read:** Clique em células ocupadas para inspeção de atributos (nível, dano, alcance, velocidade e valor de venda).
+* **Update:** Aprimoramento de nível até o teto (`NIVEL_MAXIMO = 3`) via `evoluir()`, escalonando dano e atributos em troca de conchas.
+* **Delete:** Venda de torres (`processarVenda`), liberando a célula para `LIVRE` e reembolsando 70% do custo acumulado de compra e melhorias.
+
+### 3. Gerenciamento de Jogador e Perfis (`Jogador`, `GerenciadorJogador`)
+* **Create:** Cadastro de perfis persistentes em `data/jogadores.txt` com parâmetros padrão e verificação de nomes duplicados.
+* **Read:** Consulta individual (`buscarPerfil`) ou listagem completa (`listarPerfis`) de estatísticas acumuladas (vitórias, derrotas, conchas acumuladas).
+* **Update:** Edição de título honorífico (`atualizarTitulo`), alteração de nome e consolidação de resultados após as partidas.
+* **Delete:** Remoção de perfis individuais e limpeza da base de dados de jogadores.
+
+### 4. Gerenciamento de Ondas de Dejetos (`GerenciadorOndas`)
+* **Create:** Geração dinâmica de 4 ondas progressivas de resíduos (`LixoPlastico`, `LixoGarrafa`, `LixoRede`) com escalonamento de quantidade e velocidade.
+* **Read:** Monitoramento em tempo real de inimigos ativos, fila de spawn e exibição da wave atual no HUD.
+* **Update:** Reinício de onda após derrota (`reiniciarOndaAtual`), limpando resíduos ativos, restaurando a vida da praia ao valor pré-onda e reiniciando o percurso do rio.
+* **Delete:** Eliminação de inimigos abatidos por ataques das tartarugas e finalização da onda ao liquidar todos os alvos.
+
+### 5. Gerenciamento de Partidas Salvas - Save Game (`GerenciadorSaveGame`, `DadosPartida`, `TelaSaveGame`)
+* **Create:** Salvamento do estado completo da partida através do botão "Salvar Jogo" no HUD da `TelaJogo`. Captura vidas, conchas, score, wave e serializa todas as torres presentes no tabuleiro com espécie, coordenadas `(linha, coluna)` e nível de upgrade.
+* **Read:** Tela dedicada `TelaSaveGame` acessada via menu principal ("Carregar Jogo"), exibindo cartões visuais dos slots salvos e reconstituindo fielmente o tabuleiro, o jogador e a orientação das defesas.
+* **Update:** Detecção de slots existentes com diálogo modal de confirmação para sobrescrever partidas salvas, além de método direto de atualização de progresso.
+* **Delete:** Exclusão seletiva de saves (`excluirPartida`) e limpeza total (`excluirTodasPartidas`) com feedback gráfico.
 
 ---
 
