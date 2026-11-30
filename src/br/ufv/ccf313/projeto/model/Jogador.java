@@ -181,6 +181,12 @@ public class Jogador {
                 ? tituloPerfil.trim() : "Novato";
     }
 
+    public void restaurarVida(int vida) {
+        if (vida > 0) {
+            this.vida = vida;
+        }
+    }
+
     // Converte para formato de arquivo (nome;vitorias;derrotas;conchas;titulo)
     public String toArquivo() {
         return nome + ";" + totalVitorias + ";" + totalDerrotas + ";"
