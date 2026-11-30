@@ -146,7 +146,7 @@ public class TelaJogo extends JFrame {
     }
 
     private void configurarJanela() {
-        setTitle("Tartarugas vs. Lixo Marinho - Partida");
+        setTitle("Turtle Defence - Partida");
         setSize(Mapa.COLUNAS_PADRAO * TAM_CELULA + 20, Mapa.LINHAS_PADRAO * TAM_CELULA + 95);
         setResizable(false);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

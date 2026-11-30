@@ -1,4 +1,4 @@
-# Tartarugas vs. Lixo Marinho
+# Turtle Defence
 
 Projeto de Desenvolvimento de Software para a disciplina **CCF313 - Programação Orientada a Objetos** da **Universidade Federal de Viçosa (UFV) - Campus Florestal**.
 

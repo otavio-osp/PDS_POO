@@ -31,10 +31,8 @@
 \vspace{3.5cm}
 {\Large\bfseries Trabalho Prático - POO\par}
 \vspace{0.4cm}
-{\large\bfseries Tartarugas vs. Lixo Marinho\par}
+{\large\bfseries Turtle Defence\par}
 \vspace{0.2cm}
-{\normalsize Relatório Técnico - Entrega Final\par}
-\vspace{0.4cm}
 {\small\textbf{Professor:} Philipe de Freitas Melo\par}
 {\small\textbf{Disciplina:} CCF313 -- Programação Orientada a Objetos\par}
 \vspace{1.8cm}
@@ -61,67 +59,126 @@ Florestal - MG\\[7pt]
 % =========================================================================
 
 \section{Visão Geral e Proposta do Sistema}
-\textit{\textbf{O que colocar:} Apresentar brevemente o problema resolvido, o objetivo do jogo (Tower Defense de conscientização ambiental com 10 ondas), as regras principais (conchas, vidas da praia, vitória/derrota) e o link do repositório no GitHub.}
+O projeto \textbf{Turtle Defence} é um jogo 2D no estilo \textit{Tower Defense}, desenvolvido em Java com interface gráfica em Swing, voltado à conscientização ambiental sobre a poluição dos oceanos e rios costeiros.
+
+Na partida, o jogador começa com 15 vidas na praia e 150 conchas (moeda do jogo) para posicionar diferentes espécies de tartarugas marinhas nos pontos fixos às margens do rio. Conforme as ondas de resíduos sólidos (sacolas plásticas, garrafas e redes de pesca) avançam pelo percurso, as tartarugas atacam automaticamente os alvos ao alcance, rendendo conchas e pontuação (\textit{score}) ao jogador. O jogador também pode evoluir ou vender suas tartarugas ao longo do jogo. A partida termina com vitória após a conclusão das ondas configuradas (atualmente 4 ondas) ou com derrota caso a vida da praia chegue a zero, registrando o resultado no ranking.
+
+\textit{\textbf{[Pendente]} Inserir o link oficial do repositório no GitHub.}
 
 \section{Arquitetura do Sistema e Divisão da Equipe}
-\textit{\textbf{O que colocar:} Explicar a organização modular em pacotes (\texttt{model}, \texttt{service}, \texttt{repository}, \texttt{controller}, \texttt{view}, \texttt{util}, \texttt{test}) destacando como a separação em camadas garante alta coesão e baixo acoplamento. Incluir a tabela de divisão de responsabilidades de cada um dos 8 integrantes.}
-
-\section{Modelagem do Sistema (Diagramas)}
-\textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas atualizados que guiam a estrutura e o comportamento do sistema:}
+Para garantir organização, alta coesão e facilidade de manutenção, o código-fonte em \texttt{src/br/ufv/ccf313/projeto/} foi estruturado em camadas:
 \begin{itemize}
-    \item \textbf{Diagrama de Casos de Uso:} Representar as ações do jogador (iniciar partida, comprar/evoluir/vender torre, pausar, salvar/carregar, consultar ranking).
-    \item \textbf{Diagramas de Classes:} Apresentar as hierarquias de combate, o ciclo de jogo/interface e a camada de persistência, evidenciando associações, heranças e dependências.
+    \item \texttt{model} (e subpacotes \texttt{tartaruga}, \texttt{inimigo}, \texttt{mapa}): entidades e regras de domínio (\texttt{Entidade}, \texttt{Jogador}, \texttt{RegistroRanking}, \texttt{TorreTartaruga}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula});
+    \item \texttt{service}: serviços de regras e gerenciamento (\texttt{GerenciadorCombate}, \texttt{GerenciadorOndas}, \texttt{GerenciadorRanking});
+    \item \texttt{ui}: interface gráfica em Swing (\texttt{TelaPrincipal}, \texttt{TelaJogo}, \texttt{TelaHistorico});
+    \item \texttt{exception}: exceções de domínio (\texttt{PosicaoInvalidaException}, \texttt{WaveInvalidaException});
+    \item \texttt{test}: suíte de testes unitários com JUnit 5 e executor \texttt{Runner}.
 \end{itemize}
 
+\begin{table}[h!]
+\centering
+\small
+\begin{tabularx}{\textwidth}{@{}c l l X@{}}
+\toprule
+\textbf{\#} & \textbf{Integrante} & \textbf{Módulo} & \textbf{Atribuições Principais} \\
+\midrule
+1 & Lethícia Gonçalves da Silva & Combate & Classe base \texttt{Entidade} e lógica de combate/alcance (\texttt{GerenciadorCombate}) \\
+2 & Tomás Viana Resende & Tartarugas / Torres & Hierarquia \texttt{TorreTartaruga} e mecânicas de evolução e venda \\
+3 & Bruna Lima Ribeiro & Lixos / Inimigos & Hierarquia \texttt{InimigoLixo} e escalonamento por onda \\
+4 & Helena Santos Perez & Ondas e Exceções & Controle de ondas (\texttt{GerenciadorOndas}) e exceções customizadas \\
+5 & Otávio Soares Pedroso & Mapa e Jogador & Grade do mapa (\texttt{Mapa}, \texttt{Celula}) e estado/economia (\texttt{Jogador}) \\
+6 & Pedro Mendes Gonzaga & Persistência & Persistência em arquivo texto (ranking e partidas salvas) \\
+7 & Marina Larissa Xavier Soares & Interface da Partida & Tabuleiro, renderização, animações e modais em \texttt{TelaJogo} \\
+8 & Caroline Melo Silva & Menus e Testes & Telas de menu/ranking (\texttt{TelaPrincipal}, \texttt{TelaHistorico}) e testes JUnit \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\section{Modelagem do Sistema (Diagramas)}
+A modelagem do sistema encontra-se em elaboração no arquivo \texttt{docs/diagramas.drawio}, contemplando o Diagrama de Casos de Uso e os Diagramas de Classes das camadas de domínio, serviço e interface.
+
+\textit{\textbf{[Pendente]} Exportar os diagramas atualizados para imagem e inseri-los nesta seção após a conclusão dos módulos restantes.}
+
 \section{Funcionalidades Implementadas (5 CRUDs Completos)}
-\textit{\textbf{O que colocar:} Detalhar cada uma das 5 funcionalidades completas exigidas pelo edital, explicando como funcionam e indicando exatamente em quais classes/pacotes estão implementadas as operações de \textbf{Create, Read, Update e Delete}:}
 \begin{enumerate}
-    \item \textbf{Gerenciamento de Ranking e Recordes} (\texttt{GerenciadorRanking} / \texttt{RegistroRanking})
-    \item \textbf{Gerenciamento de Torres no Tabuleiro} (\texttt{LojaService} / \texttt{Mapa})
-    \item \textbf{Gerenciamento de Jogador e Perfis} (\texttt{Jogador})
-    \item \textbf{Gerenciamento de Ondas de Resíduos} (\texttt{WaveService} / \texttt{Onda})
-    \item \textbf{Gerenciamento de Partidas Salvas} (\texttt{GerenciadorPersistencia} / \texttt{DadosPartida})
+    \item \textbf{Gerenciamento de Ranking e Recordes (Concluído):} Implementado em \texttt{GerenciadorRanking} e \texttt{RegistroRanking}, com persistência em \texttt{data/ranking.txt} e integração às telas \texttt{TelaHistorico} e \texttt{TelaJogo}.
+    \begin{itemize}
+        \item \textit{Create:} cadastro em memória (\texttt{adicionarRegistro}) e gravação em arquivo ao fim da partida (\texttt{salvarPartida});
+        \item \textit{Read:} busca por nome (\texttt{buscarRegistro}), listagem ordenada (\texttt{getTopRegistros}, \texttt{listarTodos}) e leitura do arquivo (\texttt{carregarDoArquivo});
+        \item \textit{Update:} alteração de pontuação e ondas sobrevividas (\texttt{atualizarRegistro});
+        \item \textit{Delete:} remoção individual (\texttt{removerRegistro}) e limpeza completa do histórico (\texttt{limparHistorico}).
+    \end{itemize}
+
+    \item \textbf{Gerenciamento de Torres no Tabuleiro (Concluído):} Implementado entre \texttt{TorreTartaruga}, \texttt{Mapa}, \texttt{Celula} e \texttt{TelaJogo}.
+    \begin{itemize}
+        \item \textit{Create:} compra de tartarugas (\texttt{TartarugaVerde}, \texttt{TartarugaDePente} ou \texttt{TartarugaDeCouro}) e posicionamento em células livres (\texttt{TelaJogo.processarCompra} e \texttt{Mapa.colocarTartaruga});
+        \item \textit{Read:} consulta de torres ativas no mapa (\texttt{Mapa.getCelulasComTartaruga}) e exibição dos atributos atuais (nível, dano, alcance, velocidade e valor de venda) no modal da torre;
+        \item \textit{Update:} evolução de nível até o máximo (\texttt{NIVEL\_MAXIMO = 3}) via \texttt{TelaJogo.processarUpgrade} e \texttt{TorreTartaruga.evoluir()};
+        \item \textit{Delete:} venda da torre via \texttt{TelaJogo.processarVenda} e \texttt{Mapa.removerTartaruga}, liberando a célula e reembolsando 70\% do total investido (\texttt{getValorVenda()}).
+    \end{itemize}
+
+    \item \textbf{Gerenciamento de Jogador e Perfis:} \textit{\textbf{[Pendente]} A classe \texttt{Jogador} já controla o estado da partida em memória (nome, vidas, conchas, score e onda atual). Falta concluir e documentar o CRUD persistente de perfis de jogador.}
+
+    \item \textbf{Gerenciamento de Ondas de Resíduos:} \textit{\textbf{[Pendente]} O serviço \texttt{GerenciadorOndas} já gera ondas progressivas e verifica a conclusão de cada fase. Falta concluir e documentar o CRUD completo de configuração/remoção de ondas.}
+
+    \item \textbf{Gerenciamento de Partidas Salvas (Save Game):} \textit{\textbf{[Pendente]} Implementar o módulo de salvamento/carregamento de partidas e documentar aqui as operações de criação, leitura, atualização e exclusão de saves.}
 \end{enumerate}
 
 \section{Aplicação dos Conceitos de Programação Orientada a Objetos}
 
 \subsection{Abstração e Herança}
 \begin{itemize}
-    \item \textbf{Hierarquia de Entidades e Defensores (\texttt{Entidade} $\rightarrow$ \texttt{TorreTartaruga}):} Explicar como a classe abstrata \texttt{Entidade} centraliza coordenadas e estado, enquanto \texttt{TorreTartaruga} define o contrato de combate especializado pelas subclasses concretas \texttt{TartarugaVerde}, \texttt{TartarugaDeCouro} e \texttt{TartarugaDePente} via \texttt{extends}.
-    \item \textbf{Hierarquia de Resíduos (\texttt{Entidade} $\rightarrow$ \texttt{InimigoLixo}):} Detalhar como \texttt{InimigoLixo} abstrai vida, velocidade e recompensa, sendo estendida por \texttt{GarrafaPet}, \texttt{RedeFantasma} e \texttt{Microplastico}.
-    \item \textbf{Interfaces (\texttt{Comparable}):} Apontar o uso da interface nativa \texttt{Comparable} em \texttt{RegistroRanking} para ordenação natural das pontuações.
+    \item \textbf{Hierarquia de Entidades e Defensores (\texttt{Entidade} $\rightarrow$ \texttt{TorreTartaruga}):} A classe abstrata \texttt{Entidade} centraliza coordenadas (\texttt{posX}, \texttt{posY}) e estado (\texttt{ativa}). \texttt{TorreTartaruga} especializa essa base definindo atributos de combate e métodos abstratos (\texttt{atacar}, \texttt{evoluir}, \texttt{getCustoUpgrade}) implementados por \texttt{TartarugaVerde}, \texttt{TartarugaDePente} e \texttt{TartarugaDeCouro}.
+    \item \textbf{Hierarquia de Resíduos (\texttt{Entidade} $\rightarrow$ \texttt{InimigoLixo}):} \texttt{InimigoLixo} abstrai vida, velocidade, recompensa, dano e percurso no caminho, sendo estendida por \texttt{LixoPlastico}, \texttt{LixoGarrafa} e \texttt{LixoRede}.
+    \item \textbf{Interfaces (\texttt{Comparable}):} \texttt{RegistroRanking} implementa \texttt{Comparable<RegistroRanking>} para ordenar automaticamente o ranking em ordem decrescente de pontuação.
 \end{itemize}
 
 \subsection{Polimorfismo, Sobrescrita (\texttt{@Override}) e Sobrecarga (\texttt{Overload})}
 \begin{itemize}
-    \item \textbf{Polimorfismo no Combate (\texttt{atacar()} e \texttt{atualizar()}):} Mostrar como o \texttt{GameLoop} e o \texttt{CollisionService} manipulam listas genéricas de \texttt{TorreTartaruga} e \texttt{InimigoLixo}, invocando comportamentos específicos em tempo de execução (como o acerto crítico da \texttt{TartarugaDePente} ou o movimento acelerado do \texttt{Microplastico}).
-    \item \textbf{Sobrecarga de Construtores:} Exemplificar os múltiplos construtores de \texttt{Entidade} (\texttt{Entidade()} e \texttt{Entidade(posX, posY)}) usados para instanciação antes e após o posicionamento no tabuleiro.
+    \item \textbf{Polimorfismo e Sobrescrita:} \texttt{GerenciadorCombate} e \texttt{TelaJogo} operam sobre referências genéricas de \texttt{TorreTartaruga} e \texttt{InimigoLixo}. Em tempo de execução, chamadas como \texttt{torre.atacar(inimigo)}, \texttt{torre.evoluir()} e \texttt{inimigo.atualizar()} executam o comportamento específico de cada subclasse.
+    \item \textbf{Sobrecarga de Construtores:} \texttt{Entidade} oferece \texttt{Entidade()} e \texttt{Entidade(posX, posY)}; \texttt{Jogador} possui construtor padrão e customizado com vida e dinheiro iniciais; \texttt{Mapa} permite inicializar o mapa padrão ou dimensões personalizadas; e as exceções customizadas possuem três sobrecargas de construtor.
 \end{itemize}
 
 \subsection{Composição (\texttt{has-a}), Encapsulamento e Modularidade}
 \begin{itemize}
-    \item \textbf{Relações de Composição:} Destacar que \texttt{TorreTartaruga} possui uma \texttt{List<Projetil>}, \texttt{Projetil} referencia um alvo \texttt{InimigoLixo} e \texttt{Mapa} agrega as torres ativas e coordenadas do caminho.
-    \item \textbf{Encapsulamento e Baixo Acoplamento:} Demonstrar que atributos sensíveis (como saldo de conchas e vida da praia em \texttt{Jogador}) são \texttt{private}, sendo alterados exclusivamente por métodos validados na camada \texttt{service} (\texttt{LojaService}), mantendo a camada \texttt{view} desacoplada.
+    \item \textbf{Relações de Composição:} \texttt{Mapa} é composto por uma matriz de \texttt{Celula}, e cada \texttt{Celula} mantém opcionalmente uma referência à \texttt{TorreTartaruga} posicionada nela. Na interface, \texttt{TelaJogo} compõe \texttt{Mapa}, \texttt{Jogador}, \texttt{GerenciadorOndas} e \texttt{GerenciadorCombate}.
+    \item \textbf{Encapsulamento e Modularidade:} Atributos sensíveis (como saldo de conchas, vida e score em \texttt{Jogador}, ou atributos das torres e inimigos) são \texttt{private} e alterados apenas por métodos com validação (\texttt{gastarDinheiro}, \texttt{adicionarDinheiro}, \texttt{receberDano}, \texttt{evoluir}), mantendo as regras isoladas da camada visual.
 \end{itemize}
 
 \subsection{Tratamento de Exceções}
 \begin{itemize}
-    \item \textbf{Exceções Customizadas de Domínio:} Explicar a criação de \texttt{PosicaoInvalidaException} e \texttt{RecursosInsuficientesException} (estendendo \texttt{Exception}), detalhando onde são lançadas (\texttt{throw} em \texttt{LojaService} e \texttt{Mapa}) e onde são capturadas (\texttt{try/catch} no \texttt{GameController}/\texttt{TelaJogoView}) para exibir mensagens claras ao jogador sem interromper o jogo.
+    \item \textbf{Exceções Customizadas e Tratamento de I/O:} O sistema define \texttt{PosicaoInvalidaException} (lançada em \texttt{Mapa.posicionarTartaruga} para impedir alocação fora dos limites, no rio, em cenário bloqueado ou em slot ocupado) e \texttt{WaveInvalidaException}. Além disso, \texttt{GerenciadorRanking} trata falhas de leitura/escrita e formatação (\texttt{IOException}, \texttt{NumberFormatException}) ao carregar \texttt{data/ranking.txt}, evitando que o jogo seja interrompido.
 \end{itemize}
 
 \section{Visão Geral da Interface Gráfica (GUI)}
-\textit{\textbf{O que colocar:} Inserir capturas de tela (prints) reais das principais telas do sistema funcionando (Menu Principal, Tela de Jogo em andamento, Tela de Ranking e Tela de Vitória/Derrota), descrevendo o fluxo de navegação e interação do usuário.}
+A interface gráfica em Swing inicia em \texttt{Main}, abrindo \texttt{TelaPrincipal} (menu com fundo animado, botão para iniciar partida após informar o nome do jogador e acesso ao ranking). Durante a partida, \texttt{TelaJogo} exibe o HUD superior (conchas, vidas, score e onda atual) e o tabuleiro $10\times14$ com animações suaves dos resíduos, rotação direcional das tartarugas e modais interativos para compra, evolução, venda e avisos de conchas insuficientes, vitória ou derrota. Por fim, \texttt{TelaHistorico} apresenta o Top 10 salvo e permite limpar o histórico.
+
+\textit{\textbf{[Pendente]} Inserir capturas de tela reais do sistema em execução (Menu, Partida, Modal de Torre, Ranking e Fim de Jogo) e atualizar o fluxo caso novas telas dos módulos pendentes sejam adicionadas.}
 
 \section{Relatório de Testes Automatizados (JUnit)}
-\textit{\textbf{O que colocar:} Descrever a suíte de testes unitários implementada, incluindo obrigatoriamente o relato textual completo de pelo menos 01 funcionalidade cobrindo os 4 pontos exigidos no item 3.6 do edital:}
+O projeto conta com testes unitários em JUnit 5 no pacote \texttt{br.ufv.ccf313.projeto.test}, executados pela classe \texttt{Runner}. Abaixo está o relato dos módulos de CRUD já finalizados e validados:
+
 \begin{itemize}
-    \item \textbf{Partes testadas:} Classes e métodos avaliados;
-    \item \textbf{Cenários considerados:} Casos de sucesso e casos de erro/exceção;
-    \item \textbf{Resultados esperados:} O comportamento previsto para cada teste;
-    \item \textbf{Resultados obtidos:} Comprovação da aprovação dos testes no JUnit.
+    \item \textbf{Gerenciamento de Torres no Tabuleiro (\texttt{TorreTartarugaTest}):}
+    \begin{itemize}
+        \item \textit{Partes testadas:} \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{TartarugaDePente}, \texttt{TartarugaDeCouro}, \texttt{Mapa.colocarTartaruga}, \texttt{Mapa.removerTartaruga} e \texttt{Jogador};
+        \item \textit{Cenários considerados:} compra e posicionamento em slot válido; leitura de atributos iniciais; evolução do nível 1 até o nível máximo (3) e tentativa de evolução além do limite; venda da torre com liberação da célula e cálculo proporcional de reembolso (70\% do total investido) por espécie;
+        \item \textit{Resultados esperados:} desconto correto de conchas na compra e upgrades, bloqueio de evolução acima do nível 3, retorno da célula ao estado \texttt{LIVRE} na venda e crédito exato de conchas ao jogador;
+        \item \textit{Resultados obtidos:} todos os testes de \texttt{TorreTartarugaTest} passaram na execução do \texttt{Runner}.
+    \end{itemize}
+
+    \item \textbf{Gerenciamento de Ranking e Jogador (\texttt{GerenciadorRankingTest} e \texttt{JogadorTest}):}
+    \begin{itemize}
+        \item \textit{Partes testadas:} operações de adicionar, buscar, listar Top N, atualizar e remover registros em \texttt{GerenciadorRanking}, além de criação, dano, economia e validação de nome em \texttt{Jogador};
+        \item \textit{Resultados obtidos:} todos os casos de \texttt{GerenciadorRankingTest} e \texttt{JogadorTest} passaram integralmente.
+    \end{itemize}
 \end{itemize}
 
+\textit{\textbf{[Pendente]} Atualizar os testes legados de \texttt{MapaTest} e \texttt{GerenciadorCombateTest} para refletir o layout e balanceamento atuais do mapa/torres, e incluir o relato dos testes dos CRUDs de Jogador/Perfis, Ondas e Save Game quando finalizados.}
+
 \section{Considerações Finais e Decisões de Projeto}
-\textit{\textbf{O que colocar:} Resumir os desafios técnicos superados (como sincronização do \texttt{GameLoop}, balanceamento das ondas e persistência em arquivo texto) e os resultados alcançados pela equipe.}
+Entre as principais decisões técnicas consolidadas estão a separação entre modelo, serviços e interface Swing; o uso de distância Manhattan no cálculo de alcance em \texttt{GerenciadorCombate}; a persistência simples em arquivo texto (\texttt{data/ranking.txt}); e a sincronização de dois temporizadores em \texttt{TelaJogo} (lógica por turnos e animação contínua).
+
+\textit{\textbf{[Pendente]} Complementar as conclusões finais após a entrega dos módulos restantes (Perfis de Jogador, CRUD de Ondas e Save Game).}
 
 \end{document}

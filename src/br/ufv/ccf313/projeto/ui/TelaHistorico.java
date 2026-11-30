@@ -25,7 +25,7 @@ public class TelaHistorico extends JFrame {
         String base = "/br/ufv/ccf313/projeto/resource/imagens/";
         imgFundoRanking = carregarImagem(base + "menus/tela_ranking.jpeg");
 
-        setTitle("Tartarugas vs. Lixo Marinho - Ranking");
+        setTitle("Turtle Defence - Ranking");
         setSize(800, 600);
         setResizable(false);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);

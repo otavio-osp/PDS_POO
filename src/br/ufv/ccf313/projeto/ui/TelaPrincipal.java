@@ -57,7 +57,7 @@ public class TelaPrincipal extends JFrame {
         }
         imgInsiraNome = carregarImagem(base + "telas_auxiliares/tela_insira_nome_antes.png");
 
-        setTitle("Tartarugas vs. Lixo Marinho");
+        setTitle("Turtle Defence");
         setSize(800, 600);
         setResizable(false);
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
