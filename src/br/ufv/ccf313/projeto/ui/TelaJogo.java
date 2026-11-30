@@ -18,6 +18,7 @@ import br.ufv.ccf313.projeto.service.GerenciadorRanking;
 import br.ufv.ccf313.projeto.service.GerenciadorOndas;
 import br.ufv.ccf313.projeto.service.GerenciadorCombate;
 import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
+import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
@@ -514,34 +515,45 @@ public class TelaJogo extends JFrame {
                     g2.drawRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
                 }
 
-                // Título da tartaruga e nível atual
-                g2.setFont(new Font("Monospaced", Font.BOLD, 19));
+                // Placa interna temática que cobre perfeitamente o texto estático/mock da arte de fundo
+                int px = 142, py = 140, pw = 436, ph = 100;
+                g2.setColor(new Color(24, 48, 36, 240));
+                g2.fillRoundRect(px, py, pw, ph, 12, 12);
+                g2.setColor(new Color(220, 200, 163));
+                g2.setStroke(new BasicStroke(1.5f));
+                g2.drawRoundRect(px, py, pw, ph, 12, 12);
+
+                // Título da tartaruga e nível atual (dentro da placa)
+                g2.setFont(new Font("Monospaced", Font.BOLD, 16));
                 g2.setColor(new Color(255, 245, 210));
-                String titulo = torre.getNome().toUpperCase() + " (NÍVEL " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")";
+                String titulo = torre.getNome().toUpperCase() + "  -  NÍVEL " + torre.getNivel() + "/" + torre.getNivelMaximo();
                 FontMetrics fm = g2.getFontMetrics();
-                int tx = (getWidth() - fm.stringWidth(titulo)) / 2;
-                g2.drawString(titulo, tx, 105);
+                int tx = px + (pw - fm.stringWidth(titulo)) / 2;
+                g2.drawString(titulo, tx, py + 24);
 
                 // Atributos atuais (Dano, Alcance, Velocidade)
-                g2.setFont(new Font("SansSerif", Font.BOLD, 14));
+                g2.setFont(new Font("SansSerif", Font.BOLD, 13));
                 g2.setColor(new Color(230, 220, 190));
                 String stats = String.format("Dano: %d   |   Alcance: %d   |   Velocidade: %d",
                         torre.getDano(), torre.getAlcance(), torre.getVelocidade());
-                int sx = (getWidth() - g2.getFontMetrics().stringWidth(stats)) / 2;
-                g2.drawString(stats, sx, 138);
+                int sx = px + (pw - g2.getFontMetrics().stringWidth(stats)) / 2;
+                g2.drawString(stats, sx, py + 48);
 
-                // Informações sobre evolução e venda
-                g2.setFont(new Font("SansSerif", Font.PLAIN, 13));
+                // Informações sobre evolução
+                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
                 g2.setColor(new Color(245, 235, 210));
                 String infoEvolucao = podeEvoluir
-                        ? "Evoluir para Nível " + (torre.getNivel() + 1) + " (Custo: " + custoUpgrade + " conchas)"
+                        ? "Próximo Nível -> Custo de Evolução: " + custoUpgrade + " conchas"
                         : "Nível Máximo Atingido!";
-                int ex = (getWidth() - g2.getFontMetrics().stringWidth(infoEvolucao)) / 2;
-                g2.drawString(infoEvolucao, ex, 170);
+                int ex = px + (pw - g2.getFontMetrics().stringWidth(infoEvolucao)) / 2;
+                g2.drawString(infoEvolucao, ex, py + 70);
 
-                String infoVenda = "Valor de Venda Atual: +" + valorVenda + " conchas";
-                int vx = (getWidth() - g2.getFontMetrics().stringWidth(infoVenda)) / 2;
-                g2.drawString(infoVenda, vx, 198);
+                // Informação sobre venda
+                g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
+                g2.setColor(new Color(220, 210, 180));
+                String infoVenda = "Reembolso ao Vender: +" + valorVenda + " conchas";
+                int vx = px + (pw - g2.getFontMetrics().stringWidth(infoVenda)) / 2;
+                g2.drawString(infoVenda, vx, py + 88);
             }
         };
         painel.setOpaque(false);
