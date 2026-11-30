@@ -2,7 +2,6 @@ package br.ufv.ccf313.projeto.ui;
 
 import br.ufv.ccf313.projeto.exception.PosicaoInvalidaException;
 import br.ufv.ccf313.projeto.exception.WaveInvalidaException;
-import br.ufv.ccf313.projeto.model.DadosPartida;
 import br.ufv.ccf313.projeto.model.Jogador;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 import br.ufv.ccf313.projeto.model.inimigo.LixoGarrafa;
@@ -17,13 +16,10 @@ import br.ufv.ccf313.projeto.model.tartaruga.TorreTartaruga;
 import br.ufv.ccf313.projeto.service.GerenciadorRanking;
 import br.ufv.ccf313.projeto.service.GerenciadorOndas;
 import br.ufv.ccf313.projeto.service.GerenciadorCombate;
-import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
-import java.awt.BasicStroke;
 import java.awt.BorderLayout;
 import java.awt.Color;
 import java.awt.Cursor;
 import java.awt.Font;
-import java.awt.FontMetrics;
 import java.awt.Graphics;
 import java.awt.Graphics2D;
 import java.awt.Image;
@@ -51,6 +47,8 @@ import javax.swing.JPanel;
 import javax.swing.JTextField;
 import javax.swing.SwingConstants;
 import javax.swing.Timer;
+import br.ufv.ccf313.projeto.model.DadosPartida;
+import br.ufv.ccf313.projeto.service.GerenciadorSaveGame;
 
 public class TelaJogo extends JFrame {
 
@@ -68,6 +66,7 @@ public class TelaJogo extends JFrame {
     private GerenciadorOndas gerenciadorOndas;
     private GerenciadorCombate gerenciadorCombate;
     private int vidaAntesDaWave;
+    private boolean rankingRegistrado = false;
 
     // Estruturas da partida
     private Queue<InimigoLixo> filaSpawn;
@@ -83,16 +82,11 @@ public class TelaJogo extends JFrame {
     private long inicioTurnoMs;
     private long tempoPausadoMs = 0;
     private int contadorTicks = 0;
-    private boolean rankingRegistrado = false;
 
     // Imagens do mapa e telas auxiliares
     private Image imgFundoMapa;
     private Image imgAvisoConchas;
     private Image imgConstruirDefesa;
-    private Image imgUpgradeTartaruga;
-    private Image imgDerrota;
-    private Image imgVitoriaOnda;
-    private Image imgVitoriaTodas;
 
     // Sprites dos lixos (normal e vermelho)
     private Image imgPlastico, imgPlasticoVermelha;
@@ -106,13 +100,6 @@ public class TelaJogo extends JFrame {
         this.mapa = mapa;
         this.jogador = jogador;
         this.gerenciadorOndas = new GerenciadorOndas();
-        if (jogador.getWaveAtual() > 1) {
-            try {
-                this.gerenciadorOndas.setWaveAtual(jogador.getWaveAtual());
-            } catch (WaveInvalidaException e) {
-                System.err.println("Aviso ao definir wave salva: " + e.getMessage());
-            }
-        }
         this.gerenciadorCombate = new GerenciadorCombate();
         this.filaSpawn = new LinkedList<>();
         this.inimigosAtivos = new ArrayList<>();
@@ -127,12 +114,10 @@ public class TelaJogo extends JFrame {
         configurarJanela();
         criarHUD();
         criarTabuleiro();
-
-        // Inicializa a orientacao de qualquer tartaruga ja posicionada no tabuleiro (ex: vinda de save)
+        // Inicializa a orientacao de qualquer tartaruga ja posicionada (ex: vinda de save)
         for (Celula c : mapa.getCelulasComTartaruga()) {
             direcaoTartaruga.put(c, "south");
         }
-
         carregarWaveAtual();
         iniciarLoops();
     }
@@ -147,10 +132,6 @@ public class TelaJogo extends JFrame {
 
         imgAvisoConchas = carregarImagem(base + "telas_auxiliares/tela_conchas_insuficientes.png");
         imgConstruirDefesa = carregarImagem(base + "telas_auxiliares/tela_construir_defesa.png");
-        imgUpgradeTartaruga = carregarImagem(base + "telas_auxiliares/tela_upgrade_tartaruga.png");
-        imgDerrota = carregarImagem(base + "telas_auxiliares/tela_derrota.png");
-        imgVitoriaOnda = carregarImagem(base + "telas_auxiliares/tela_vitoria.png");
-        imgVitoriaTodas = carregarImagem(base + "telas_auxiliares/tela_vitoria_todas_waves.png");
 
         imgPlastico = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24.png");
         imgPlasticoVermelha = carregarImagem(base + "lixos/lixo_sacola_plastica_24x24_vermelha.png");
@@ -207,6 +188,7 @@ public class TelaJogo extends JFrame {
         hud.add(labelDinheiro);
         hud.add(labelWave);
 
+        // Botao funcional para salvar a partida (CRUD #5)
         JButton btnSalvar = new JButton("Salvar Jogo");
         btnSalvar.setFont(new Font("SansSerif", Font.BOLD, 13));
         btnSalvar.setBackground(new Color(45, 90, 60));
@@ -215,15 +197,6 @@ public class TelaJogo extends JFrame {
         btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
         btnSalvar.addActionListener(e -> salvarJogo());
         hud.add(btnSalvar);
-
-        JButton btnInterromper = new JButton("Interromper");
-        btnInterromper.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnInterromper.setBackground(new Color(140, 45, 45));
-        btnInterromper.setForeground(Color.WHITE);
-        btnInterromper.setFocusPainted(false);
-        btnInterromper.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnInterromper.addActionListener(e -> interromperPartida());
-        hud.add(btnInterromper);
 
         add(hud, BorderLayout.NORTH);
     }
@@ -265,7 +238,7 @@ public class TelaJogo extends JFrame {
             }
         } catch (WaveInvalidaException | PosicaoInvalidaException e) {
             System.err.println("Erro ao gerar inimigos da wave: " + e.getMessage());
-            mostrarMensagemThemed("ERRO AO INICIAR ONDA", e.getMessage());
+            JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao iniciar onda", JOptionPane.ERROR_MESSAGE);
         }
 }
     
@@ -390,17 +363,24 @@ public class TelaJogo extends JFrame {
                 try {
                     int waveConcluida = gerenciadorOndas.getWaveAtual();
 
-                    exibirModalVitoriaWave(waveConcluida);
+                    pararLoops();
+
+                    JOptionPane.showMessageDialog(
+                            this,
+                            "VITÓRIAAAA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
+                            "Wave Concluída!",
+                            JOptionPane.INFORMATION_MESSAGE
+                    );
 
                     gerenciadorOndas.avancarWave();
                     contadorTicks = 0;
                     carregarWaveAtual();
                     atualizarHUD();
 
-                    iniciarLoops();
+                    iniciarLoops(); // <-- se o VS Code sublinhar em vermelho, troque pelo nome do seu timer (ex: timerJogo.start())
                 } catch (WaveInvalidaException e) {
                     pararLoops();
-                    mostrarMensagemThemed("ERRO AO AVANÇAR WAVE", e.getMessage());
+                    JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao avançar wave", JOptionPane.ERROR_MESSAGE);
                 }
             }
         }
@@ -491,133 +471,48 @@ public class TelaJogo extends JFrame {
 
         pausarJogo();
 
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-        dialogo.setBackground(new Color(0, 0, 0, 0));
+        // Exibe os atributos atuais da tartaruga (Read) e as opcoes de evoluir (Update) ou vender (Delete)
+        String infoTorre = torre.getNome() + " (Nv. " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")\n"
+                + "Dano: " + torre.getDano()
+                + " | Alcance: " + torre.getAlcance()
+                + " | Velocidade: " + torre.getVelocidade() + "\n"
+                + "Valor de venda: " + torre.getValorVenda() + " conchas\n\n"
+                + "Escolha uma acao:";
 
         boolean podeEvoluir = torre.podeEvoluir();
-        int custoUpgrade = torre.getCustoUpgrade();
-        int valorVenda = torre.getValorVenda();
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                if (imgUpgradeTartaruga != null) {
-                    g2.drawImage(imgUpgradeTartaruga, 0, 0, getWidth(), getHeight(), this);
-                } else {
-                    g2.setColor(new Color(24, 48, 36, 245));
-                    g2.fillRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
-                    g2.setColor(new Color(220, 200, 163));
-                    g2.drawRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
+        String[] opcoes = podeEvoluir
+                ? new String[]{
+                    "Evoluir (" + torre.getCustoUpgrade() + " conchas)",
+                    "Vender (+" + torre.getValorVenda() + " conchas)",
+                    "Cancelar"
                 }
+                : new String[]{
+                    "Vender (+" + torre.getValorVenda() + " conchas)",
+                    "Cancelar"
+                };
 
-                // Placa interna temática que cobre perfeitamente o texto estático/mock da arte de fundo
-                int px = 142, py = 140, pw = 436, ph = 100;
-                g2.setColor(new Color(24, 48, 36, 240));
-                g2.fillRoundRect(px, py, pw, ph, 12, 12);
-                g2.setColor(new Color(220, 200, 163));
-                g2.setStroke(new BasicStroke(1.5f));
-                g2.drawRoundRect(px, py, pw, ph, 12, 12);
+        int escolha = JOptionPane.showOptionDialog(
+                this,
+                infoTorre,
+                "Gerenciar Tartaruga",
+                JOptionPane.DEFAULT_OPTION,
+                JOptionPane.QUESTION_MESSAGE,
+                null,
+                opcoes,
+                opcoes[0]
+        );
 
-                // Título da tartaruga e nível atual (dentro da placa)
-                g2.setFont(new Font("Monospaced", Font.BOLD, 16));
-                g2.setColor(new Color(255, 245, 210));
-                String titulo = torre.getNome().toUpperCase() + "  -  NÍVEL " + torre.getNivel() + "/" + torre.getNivelMaximo();
-                FontMetrics fm = g2.getFontMetrics();
-                int tx = px + (pw - fm.stringWidth(titulo)) / 2;
-                g2.drawString(titulo, tx, py + 24);
-
-                // Atributos atuais (Dano, Alcance, Velocidade)
-                g2.setFont(new Font("SansSerif", Font.BOLD, 13));
-                g2.setColor(new Color(230, 220, 190));
-                String stats = String.format("Dano: %d   |   Alcance: %d   |   Velocidade: %d",
-                        torre.getDano(), torre.getAlcance(), torre.getVelocidade());
-                int sx = px + (pw - g2.getFontMetrics().stringWidth(stats)) / 2;
-                g2.drawString(stats, sx, py + 48);
-
-                // Informações sobre evolução
-                g2.setFont(new Font("SansSerif", Font.BOLD, 12));
-                g2.setColor(new Color(245, 235, 210));
-                String infoEvolucao = podeEvoluir
-                        ? "Próximo Nível -> Custo de Evolução: " + custoUpgrade + " conchas"
-                        : "Nível Máximo Atingido!";
-                int ex = px + (pw - g2.getFontMetrics().stringWidth(infoEvolucao)) / 2;
-                g2.drawString(infoEvolucao, ex, py + 70);
-
-                // Informação sobre venda
-                g2.setFont(new Font("SansSerif", Font.PLAIN, 12));
-                g2.setColor(new Color(220, 210, 180));
-                String infoVenda = "Reembolso ao Vender: +" + valorVenda + " conchas";
-                int vx = px + (pw - g2.getFontMetrics().stringWidth(infoVenda)) / 2;
-                g2.drawString(infoVenda, vx, py + 88);
+        if (podeEvoluir) {
+            if (escolha == 0) {
+                processarUpgrade(torre);
+            } else if (escolha == 1) {
+                processarVenda(celula);
             }
-        };
-        painel.setOpaque(false);
-        painel.setLayout(null);
-
-        // Botão Evoluir (alinhado com o botão da esquerda na arte: X=155..295, Y=252..304)
-        JButton btnEvoluir = new JButton(podeEvoluir ? "Evoluir (" + custoUpgrade + ")" : "Nível Máx.");
-        btnEvoluir.setBounds(155, 252, 140, 52);
-        btnEvoluir.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnEvoluir.setBackground(podeEvoluir ? new Color(40, 95, 60, 215) : new Color(60, 60, 60, 215));
-        btnEvoluir.setForeground(podeEvoluir ? Color.WHITE : new Color(170, 170, 170));
-        btnEvoluir.setFocusPainted(false);
-        btnEvoluir.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnEvoluir.setCursor(podeEvoluir ? new Cursor(Cursor.HAND_CURSOR) : Cursor.getDefaultCursor());
-        btnEvoluir.setEnabled(podeEvoluir);
-        btnEvoluir.addActionListener(e -> {
-            dialogo.dispose();
-            processarUpgrade(torre);
-        });
-        painel.add(btnEvoluir);
-
-        // Botão Vender (alinhado com o botão do meio na arte: X=315..455, Y=252..304)
-        JButton btnVender = new JButton("Vender (+" + valorVenda + ")");
-        btnVender.setBounds(315, 252, 140, 52);
-        btnVender.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnVender.setBackground(new Color(150, 85, 30, 215));
-        btnVender.setForeground(Color.WHITE);
-        btnVender.setFocusPainted(false);
-        btnVender.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnVender.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnVender.addActionListener(e -> {
-            dialogo.dispose();
-            processarVenda(celula);
-        });
-        painel.add(btnVender);
-
-        // Botão Cancelar (alinhado com o botão da direita na arte: X=475..565, Y=252..304)
-        JButton btnCancelar = new JButton("Voltar");
-        btnCancelar.setBounds(475, 252, 95, 52);
-        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnCancelar.setBackground(new Color(75, 75, 75, 215));
-        btnCancelar.setForeground(Color.WHITE);
-        btnCancelar.setFocusPainted(false);
-        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnCancelar.addActionListener(e -> dialogo.dispose());
-        painel.add(btnCancelar);
-
-        // Botão Fechar (X) discreto no canto superior direito da placa
-        JButton btnFechar = new JButton("X");
-        btnFechar.setBounds(565, 80, 28, 28);
-        btnFechar.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnFechar.setBackground(new Color(130, 40, 40, 200));
-        btnFechar.setForeground(Color.WHITE);
-        btnFechar.setFocusPainted(false);
-        btnFechar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnFechar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnFechar.addActionListener(e -> dialogo.dispose());
-        painel.add(btnFechar);
-
-        dialogo.setContentPane(painel);
-        dialogo.setSize(720, 405);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
+        } else {
+            if (escolha == 0) {
+                processarVenda(celula);
+            }
+        }
 
         retomarJogo();
     }
@@ -686,126 +581,9 @@ public class TelaJogo extends JFrame {
         atualizarHUD();
     }
 
-    public void mostrarMensagemThemed(String titulo, String mensagem) {
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(24, 48, 36));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(new Color(220, 200, 163));
-                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
-                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
-            }
-        };
-        painel.setLayout(null);
-
-        JLabel lblTitulo = new JLabel(titulo, SwingConstants.CENTER);
-        lblTitulo.setBounds(20, 20, 420, 28);
-        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 18));
-        lblTitulo.setForeground(new Color(245, 230, 190));
-        painel.add(lblTitulo);
-
-        JLabel lblMsg = new JLabel("<html><div style='text-align: center; width: 380px;'>" + mensagem + "</div></html>", SwingConstants.CENTER);
-        lblMsg.setBounds(20, 55, 420, 50);
-        lblMsg.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblMsg.setForeground(new Color(230, 230, 230));
-        painel.add(lblMsg);
-
-        JButton btnOk = new JButton("OK");
-        btnOk.setBounds(150, 115, 160, 36);
-        btnOk.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnOk.setBackground(new Color(40, 95, 60));
-        btnOk.setForeground(Color.WHITE);
-        btnOk.setFocusPainted(false);
-        btnOk.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnOk.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnOk.addActionListener(e -> dialogo.dispose());
-        painel.add(btnOk);
-
-        dialogo.setContentPane(painel);
-        dialogo.setSize(460, 170);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
-    }
-
-    public boolean mostrarConfirmacaoThemed(String titulo, String mensagem, String textoConfirmar, String textoCancelar) {
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-
-        final boolean[] confirmou = {false};
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(24, 48, 36));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(new Color(220, 200, 163));
-                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
-                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
-            }
-        };
-        painel.setLayout(null);
-
-        JLabel lblTitulo = new JLabel(titulo, SwingConstants.CENTER);
-        lblTitulo.setBounds(20, 20, 440, 28);
-        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 18));
-        lblTitulo.setForeground(new Color(245, 230, 190));
-        painel.add(lblTitulo);
-
-        JLabel lblMsg = new JLabel("<html><div style='text-align: center; width: 400px;'>" + mensagem + "</div></html>", SwingConstants.CENTER);
-        lblMsg.setBounds(20, 52, 440, 55);
-        lblMsg.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblMsg.setForeground(new Color(230, 230, 230));
-        painel.add(lblMsg);
-
-        JButton btnConfirmar = new JButton(textoConfirmar);
-        btnConfirmar.setBounds(40, 118, 185, 38);
-        btnConfirmar.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnConfirmar.setBackground(new Color(140, 45, 45));
-        btnConfirmar.setForeground(Color.WHITE);
-        btnConfirmar.setFocusPainted(false);
-        btnConfirmar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnConfirmar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnConfirmar.addActionListener(e -> {
-            confirmou[0] = true;
-            dialogo.dispose();
-        });
-        painel.add(btnConfirmar);
-
-        JButton btnCancelar = new JButton(textoCancelar);
-        btnCancelar.setBounds(255, 118, 185, 38);
-        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 12));
-        btnCancelar.setBackground(new Color(40, 95, 60));
-        btnCancelar.setForeground(Color.WHITE);
-        btnCancelar.setFocusPainted(false);
-        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnCancelar.addActionListener(e -> {
-            confirmou[0] = false;
-            dialogo.dispose();
-        });
-        painel.add(btnCancelar);
-
-        dialogo.setContentPane(painel);
-        dialogo.setSize(480, 175);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
-
-        return confirmou[0];
-    }
-
     public void mostrarAvisoSemDinheiro() {
         if (imgAvisoConchas == null) {
-            mostrarMensagemThemed("CONCHAS INSUFICIENTES", "Você não tem conchas suficientes para esta ação!");
+            JOptionPane.showMessageDialog(this, "Conchas insuficientes!", "Aviso", JOptionPane.WARNING_MESSAGE);
             return;
         }
 
@@ -834,49 +612,25 @@ public class TelaJogo extends JFrame {
         dialogo.setVisible(true);
     }
 
-    private void registrarRanking() {
-        if (!rankingRegistrado && jogador != null && gerenciadorOndas != null) {
-            rankingRegistrado = true;
-            GerenciadorRanking ranking = new GerenciadorRanking();
-            ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
-        }
-    }
-
-    private void interromperPartida() {
-        pausarJogo();
-
-        String aviso = "Deseja realmente interromper o jogo e voltar ao menu inicial?<br>"
-                + "A pontuação atual (" + jogador.getScore() + " pts na Wave " + gerenciadorOndas.getWaveAtual() + ") será salva no ranking como derrota.";
-
-        boolean confirmou = mostrarConfirmacaoThemed(
-                "INTERROMPER PARTIDA?",
-                aviso,
-                "Sim, Interromper",
-                "Continuar Jogando"
-        );
-
-        if (confirmou) {
-            pararLoops();
-            registrarRanking();
-            voltarAoMenu();
-        } else {
-            retomarJogo();
-        }
-    }
-
     public void mostrarGameOver() {
-        pararLoops();
-        exibirModalDerrotaWave();
+        GerenciadorRanking ranking = new GerenciadorRanking();
+        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
+        JOptionPane.showMessageDialog(this,
+                "Game Over!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
+                "Fim de Jogo", JOptionPane.INFORMATION_MESSAGE);
+        voltarAoMenu();
     }
 
     public void mostrarVitoria() {
-        registrarRanking();
+        GerenciadorRanking ranking = new GerenciadorRanking();
+        ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
 
         Image imgVitoriaTodas = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_vitoria_todas_waves.png");
 
         if (imgVitoriaTodas == null) {
-            mostrarMensagemThemed("VITÓRIA!",
-                    "Parabéns! Você limpou todas as ondas!<br>Score: " + jogador.getScore() + " | Wave: " + gerenciadorOndas.getWaveAtual());
+            JOptionPane.showMessageDialog(this,
+                    "Parabens! Voce limpou todas as ondas!\nScore: " + jogador.getScore() + "\nWave: " + gerenciadorOndas.getWaveAtual(),
+                    "Vitoria!", JOptionPane.INFORMATION_MESSAGE);
             voltarAoMenu();
             return;
         }
@@ -921,125 +675,6 @@ public class TelaJogo extends JFrame {
     private void voltarAoMenu() {
         new TelaPrincipal().setVisible(true);
         this.dispose();
-    }
-
-    private void salvarJogo() {
-        pausarJogo();
-
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.setColor(new Color(24, 48, 36));
-                g2.fillRect(0, 0, getWidth(), getHeight());
-                g2.setColor(new Color(220, 200, 163));
-                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
-                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
-            }
-        };
-        painel.setLayout(null);
-
-        JLabel lblTitulo = new JLabel("SALVAR PARTIDA", SwingConstants.CENTER);
-        lblTitulo.setBounds(20, 20, 420, 28);
-        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 20));
-        lblTitulo.setForeground(new Color(245, 230, 190));
-        painel.add(lblTitulo);
-
-        JLabel lblInstrucao = new JLabel("Digite o nome para o slot de save:", SwingConstants.CENTER);
-        lblInstrucao.setBounds(20, 55, 420, 22);
-        lblInstrucao.setFont(new Font("SansSerif", Font.BOLD, 13));
-        lblInstrucao.setForeground(new Color(220, 220, 220));
-        painel.add(lblInstrucao);
-
-        JTextField campoSlot = new JTextField();
-        campoSlot.setBounds(50, 88, 360, 36);
-        campoSlot.setFont(new Font("Monospaced", Font.BOLD, 15));
-        campoSlot.setBackground(new Color(15, 32, 24));
-        campoSlot.setForeground(new Color(255, 245, 210));
-        campoSlot.setCaretColor(Color.WHITE);
-        campoSlot.setBorder(BorderFactory.createCompoundBorder(
-                BorderFactory.createLineBorder(new Color(220, 200, 163), 1),
-                BorderFactory.createEmptyBorder(4, 8, 4, 8)
-        ));
-        painel.add(campoSlot);
-
-        final boolean[] confirmou = {false};
-
-        JButton btnSalvar = new JButton("Salvar");
-        btnSalvar.setBounds(50, 142, 170, 40);
-        btnSalvar.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnSalvar.setBackground(new Color(40, 95, 60));
-        btnSalvar.setForeground(Color.WHITE);
-        btnSalvar.setFocusPainted(false);
-        btnSalvar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnSalvar.addActionListener(e -> {
-            if (campoSlot.getText().trim().isEmpty()) {
-                mostrarMensagemThemed("AVISO", "Digite um nome válido para o slot de save!");
-                return;
-            }
-            confirmou[0] = true;
-            dialogo.dispose();
-        });
-        painel.add(btnSalvar);
-
-        JButton btnCancelar = new JButton("Cancelar");
-        btnCancelar.setBounds(240, 142, 170, 40);
-        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnCancelar.setBackground(new Color(110, 50, 50));
-        btnCancelar.setForeground(Color.WHITE);
-        btnCancelar.setFocusPainted(false);
-        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnCancelar.addActionListener(e -> dialogo.dispose());
-        painel.add(btnCancelar);
-
-        dialogo.setContentPane(painel);
-        dialogo.setSize(460, 205);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
-
-        if (!confirmou[0]) {
-            retomarJogo();
-            return;
-        }
-
-        String slot = campoSlot.getText().trim();
-
-        // Atualiza o waveAtual do jogador antes de salvar
-        jogador.setWaveAtual(gerenciadorOndas.getWaveAtual());
-
-        GerenciadorSaveGame saveGame = new GerenciadorSaveGame();
-
-        if (saveGame.existePartida(slot)) {
-            boolean sobrescrever = mostrarConfirmacaoThemed(
-                    "SAVE JÁ EXISTE",
-                    "Já existe um save no slot '" + slot + "'. Deseja sobrescrever?",
-                    "Sim, Sobrescrever",
-                    "Cancelar"
-            );
-            if (!sobrescrever) {
-                retomarJogo();
-                return;
-            }
-        }
-
-        DadosPartida dados = new DadosPartida(slot, jogador);
-        dados.extrairTorresDoMapa(mapa);
-
-        boolean salvo = saveGame.salvarPartida(dados);
-        if (salvo) {
-            mostrarMensagemThemed("JOGO SALVO", "Partida salva com sucesso no slot '" + slot + "'!");
-        } else {
-            mostrarMensagemThemed("ERRO AO SALVAR", "Não foi possível salvar a partida. Tente novamente.");
-        }
-
-        retomarJogo();
     }
 
     private class PainelTabuleiro extends JPanel {
@@ -1185,136 +820,27 @@ public class TelaJogo extends JFrame {
         }
     }
 
-    private void exibirModalVitoriaWave(int waveConcluida) {
-        pararLoops();
-
-        if (imgVitoriaOnda == null) {
-            mostrarMensagemThemed("WAVE CONCLUÍDA",
-                    "VITÓRIA! Você venceu a Wave " + waveConcluida + "!<br>Prepare-se para a próxima onda.");
-            return;
-        }
-
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-        dialogo.setBackground(new Color(0, 0, 0, 0));
-
-        final String textoScore = String.valueOf(jogador.getScore());
-        final String textoWave = waveConcluida + "/" + gerenciadorOndas.getTotalWaves();
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-                g2.drawImage(imgVitoriaOnda, 0, 0, getWidth(), getHeight(), this);
-
-                // Preenche os campos SCORE e WAVES exatamente nos locais ilustrados na placa
-                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
-                g2.setColor(Color.WHITE);
-                g2.drawString(textoScore, 378, 203);
-                g2.drawString(textoWave, 378, 225);
-            }
-        };
-        painel.setOpaque(false);
-        painel.setLayout(null);
-
-        // Botao OK perfeitamente posicionado sobre o botao ilustrado na imagem
-        JButton btnOk = criarBotaoModal(198, 240, 201, 49);
-        btnOk.addActionListener(e -> dialogo.dispose());
-
-        painel.add(btnOk);
-        dialogo.setContentPane(painel);
-        dialogo.setSize(600, 390);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
-    }
-
     private void exibirModalDerrotaWave() {
-        pararLoops();
+    Object[] opcoes = { "Excluir Wave e Tentar Novamente", "Voltar para Tela de Início" };
 
-        final boolean[] tentarNovamente = {false};
+    int escolha = JOptionPane.showOptionDialog(
+            this,
+            "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\n"
+            + "O que deseja fazer?",
+            "Derrota na Wave",
+            JOptionPane.YES_NO_OPTION,
+            JOptionPane.ERROR_MESSAGE,
+            null,
+            opcoes,
+            opcoes[0]
+    );
 
-        JDialog dialogo = new JDialog(this, true);
-        dialogo.setUndecorated(true);
-        dialogo.setBackground(new Color(0, 0, 0, 0));
-
-        final String textoScore = String.valueOf(jogador.getScore());
-        final String textoWave = gerenciadorOndas.getWaveAtual() + "/" + gerenciadorOndas.getTotalWaves();
-
-        JPanel painel = new JPanel() {
-            @Override
-            protected void paintComponent(Graphics g) {
-                super.paintComponent(g);
-                Graphics2D g2 = (Graphics2D) g;
-                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
-
-                if (imgDerrota != null) {
-                    g2.drawImage(imgDerrota, 0, 0, getWidth(), getHeight(), this);
-                } else {
-                    g2.setColor(new Color(24, 48, 36, 250));
-                    g2.fillRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
-                    g2.setColor(new Color(220, 200, 163));
-                    g2.drawRoundRect(20, 20, getWidth() - 40, getHeight() - 40, 24, 24);
-
-                    g2.setFont(new Font("Monospaced", Font.BOLD, 26));
-                    g2.setColor(new Color(230, 80, 80));
-                    String tit = "FIM DE JOGO - DERROTA";
-                    int tx = (getWidth() - g2.getFontMetrics().stringWidth(tit)) / 2;
-                    g2.drawString(tit, tx, 80);
-                }
-
-                // Desenha os valores nos campos ilustrados na placa
-                g2.setFont(new Font("Monospaced", Font.BOLD, 22));
-                g2.setColor(Color.WHITE);
-                g2.drawString(textoScore, 345, 208);
-                g2.drawString(textoWave, 345, 232);
-            }
-        };
-        painel.setOpaque(false);
-        painel.setLayout(null);
-
-        // Botao Tentar Novamente estilizado e alinhado com a arte da esquerda
-        JButton btnTentar = new JButton("Tentar Novamente");
-        btnTentar.setBounds(113, 238, 175, 46);
-        btnTentar.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnTentar.setBackground(new Color(40, 95, 60, 215));
-        btnTentar.setForeground(Color.WHITE);
-        btnTentar.setFocusPainted(false);
-        btnTentar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnTentar.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnTentar.addActionListener(e -> {
-            tentarNovamente[0] = true;
-            dialogo.dispose();
-        });
-        painel.add(btnTentar);
-
-        // Botao Voltar ao Menu estilizado e alinhado com a arte da direita
-        JButton btnMenu = new JButton("Voltar ao Menu");
-        btnMenu.setBounds(308, 238, 185, 46);
-        btnMenu.setFont(new Font("SansSerif", Font.BOLD, 13));
-        btnMenu.setBackground(new Color(140, 45, 45, 215));
-        btnMenu.setForeground(Color.WHITE);
-        btnMenu.setFocusPainted(false);
-        btnMenu.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
-        btnMenu.setCursor(new Cursor(Cursor.HAND_CURSOR));
-        btnMenu.addActionListener(e -> {
-            tentarNovamente[0] = false;
-            dialogo.dispose();
-        });
-        painel.add(btnMenu);
-
-        dialogo.setContentPane(painel);
-        dialogo.setSize(600, 390);
-        dialogo.setLocationRelativeTo(this);
-        dialogo.setVisible(true);
-
-        if (tentarNovamente[0]) {
-            reiniciarWaveAtual();
-        } else {
-            voltarParaTelaInicio();
-        }
+    if (escolha == JOptionPane.YES_OPTION) {
+        reiniciarWaveAtual();
+    } else {
+        voltarParaTelaInicio();
     }
+}
 
     private void reiniciarWaveAtual() {
         try {
@@ -1346,11 +872,11 @@ public class TelaJogo extends JFrame {
             iniciarLoops(); // <-- VERIFIQUE O NOME EXATO DESTE MÉTODO NA SUA TELA
 
         } catch (WaveInvalidaException | PosicaoInvalidaException e) {
-            mostrarMensagemThemed("ERRO AO REINICIAR WAVE", e.getMessage());
+            JOptionPane.showMessageDialog(this, "Erro ao reiniciar wave: " + e.getMessage(), "Erro", JOptionPane.ERROR_MESSAGE);
         }
     }
 
-        private void voltarParaTelaInicio() {
+    private void voltarParaTelaInicio() {
         pararLoops();
         registrarRanking();
 
@@ -1364,6 +890,201 @@ public class TelaJogo extends JFrame {
 
         // Abre a TelaPrincipal novamente
         new TelaPrincipal().setVisible(true);
+    }
+
+    private void registrarRanking() {
+        if (!rankingRegistrado && jogador != null && gerenciadorOndas != null) {
+            rankingRegistrado = true;
+            GerenciadorRanking ranking = new GerenciadorRanking();
+            ranking.salvarPartida(jogador.getNome(), jogador.getScore(), gerenciadorOndas.getWaveAtual());
+        }
+    }
+
+    private void salvarJogo() {
+        pausarJogo();
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(24, 48, 36));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(new Color(220, 200, 163));
+                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
+                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
+            }
+        };
+        painel.setLayout(null);
+        JLabel lblTitulo = new JLabel("SALVAR PARTIDA", SwingConstants.CENTER);
+        lblTitulo.setBounds(20, 20, 420, 28);
+        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 20));
+        lblTitulo.setForeground(new Color(245, 230, 190));
+        painel.add(lblTitulo);
+        JLabel lblInstrucao = new JLabel("Digite o nome para o slot de save:", SwingConstants.CENTER);
+        lblInstrucao.setBounds(20, 55, 420, 22);
+        lblInstrucao.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblInstrucao.setForeground(new Color(220, 220, 220));
+        painel.add(lblInstrucao);
+        JTextField campoSlot = new JTextField();
+        campoSlot.setBounds(50, 88, 360, 36);
+        campoSlot.setFont(new Font("Monospaced", Font.BOLD, 15));
+        campoSlot.setBackground(new Color(15, 32, 24));
+        campoSlot.setForeground(new Color(255, 245, 210));
+        campoSlot.setCaretColor(Color.WHITE);
+        campoSlot.setBorder(BorderFactory.createCompoundBorder(
+                BorderFactory.createLineBorder(new Color(220, 200, 163), 1),
+                BorderFactory.createEmptyBorder(4, 8, 4, 8)));
+        painel.add(campoSlot);
+        final boolean[] confirmou = {false};
+        JButton btnSalvar = new JButton("Salvar");
+        btnSalvar.setBounds(50, 142, 170, 40);
+        btnSalvar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnSalvar.setBackground(new Color(40, 95, 60));
+        btnSalvar.setForeground(Color.WHITE);
+        btnSalvar.setFocusPainted(false);
+        btnSalvar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnSalvar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnSalvar.addActionListener(e -> {
+            if (campoSlot.getText().trim().isEmpty()) {
+                mostrarMensagemSave("AVISO", "Digite um nome válido para o slot de save!");
+                return;
+            }
+            confirmou[0] = true;
+            dialogo.dispose();
+        });
+        painel.add(btnSalvar);
+        JButton btnCancelar = new JButton("Cancelar");
+        btnCancelar.setBounds(240, 142, 170, 40);
+        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnCancelar.setBackground(new Color(110, 50, 50));
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setFocusPainted(false);
+        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.addActionListener(e -> dialogo.dispose());
+        painel.add(btnCancelar);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(460, 205);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+        if (!confirmou[0]) { retomarJogo(); return; }
+        String slot = campoSlot.getText().trim();
+        jogador.setWaveAtual(gerenciadorOndas.getWaveAtual());
+        GerenciadorSaveGame saveGame = new GerenciadorSaveGame();
+        if (saveGame.existePartida(slot)) {
+            boolean sobrescrever = mostrarConfirmacaoSave("SAVE JÁ EXISTE",
+                    "Já existe um save no slot '" + slot + "'. Deseja sobrescrever?",
+                    "Sim, Sobrescrever", "Cancelar");
+            if (!sobrescrever) { retomarJogo(); return; }
+        }
+        DadosPartida dados = new DadosPartida(slot, jogador);
+        dados.extrairTorresDoMapa(mapa);
+        boolean salvo = saveGame.salvarPartida(dados);
+        if (salvo) {
+            mostrarMensagemSave("JOGO SALVO", "Partida salva com sucesso no slot '" + slot + "'!");
+        } else {
+            mostrarMensagemSave("ERRO AO SALVAR", "Não foi possível salvar a partida. Tente novamente.");
+        }
+        retomarJogo();
+    }
+
+    private void mostrarMensagemSave(String titulo, String mensagem) {
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        JPanel painel = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(24, 48, 36));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(new Color(220, 200, 163));
+                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
+                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
+            }
+        };
+        painel.setLayout(null);
+        JLabel lblTitulo = new JLabel(titulo, SwingConstants.CENTER);
+        lblTitulo.setBounds(20, 20, 420, 28);
+        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 18));
+        lblTitulo.setForeground(new Color(245, 230, 190));
+        painel.add(lblTitulo);
+        JLabel lblMsg = new JLabel("<html><div style='text-align: center; width: 380px;'>" + mensagem + "</div></html>", SwingConstants.CENTER);
+        lblMsg.setBounds(20, 55, 420, 50);
+        lblMsg.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblMsg.setForeground(new Color(230, 230, 230));
+        painel.add(lblMsg);
+        JButton btnOk = new JButton("OK");
+        btnOk.setBounds(150, 115, 160, 36);
+        btnOk.setFont(new Font("SansSerif", Font.BOLD, 13));
+        btnOk.setBackground(new Color(40, 95, 60));
+        btnOk.setForeground(Color.WHITE);
+        btnOk.setFocusPainted(false);
+        btnOk.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnOk.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnOk.addActionListener(e -> dialogo.dispose());
+        painel.add(btnOk);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(460, 170);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+    }
+
+    private boolean mostrarConfirmacaoSave(String titulo, String mensagem, String textoConfirmar, String textoCancelar) {
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        final boolean[] confirmou = {false};
+        JPanel painel = new JPanel() {
+            @Override protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON);
+                g2.setColor(new Color(24, 48, 36));
+                g2.fillRect(0, 0, getWidth(), getHeight());
+                g2.setColor(new Color(220, 200, 163));
+                g2.drawRect(2, 2, getWidth() - 5, getHeight() - 5);
+                g2.drawRect(5, 5, getWidth() - 11, getHeight() - 11);
+            }
+        };
+        painel.setLayout(null);
+        JLabel lblTitulo = new JLabel(titulo, SwingConstants.CENTER);
+        lblTitulo.setBounds(20, 20, 440, 28);
+        lblTitulo.setFont(new Font("Monospaced", Font.BOLD, 18));
+        lblTitulo.setForeground(new Color(245, 230, 190));
+        painel.add(lblTitulo);
+        JLabel lblMsg = new JLabel("<html><div style='text-align: center; width: 400px;'>" + mensagem + "</div></html>", SwingConstants.CENTER);
+        lblMsg.setBounds(20, 52, 440, 55);
+        lblMsg.setFont(new Font("SansSerif", Font.BOLD, 13));
+        lblMsg.setForeground(new Color(230, 230, 230));
+        painel.add(lblMsg);
+        JButton btnConfirmar = new JButton(textoConfirmar);
+        btnConfirmar.setBounds(40, 118, 185, 38);
+        btnConfirmar.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnConfirmar.setBackground(new Color(140, 45, 45));
+        btnConfirmar.setForeground(Color.WHITE);
+        btnConfirmar.setFocusPainted(false);
+        btnConfirmar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnConfirmar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnConfirmar.addActionListener(e -> { confirmou[0] = true; dialogo.dispose(); });
+        painel.add(btnConfirmar);
+        JButton btnCancelar = new JButton(textoCancelar);
+        btnCancelar.setBounds(255, 118, 185, 38);
+        btnCancelar.setFont(new Font("SansSerif", Font.BOLD, 12));
+        btnCancelar.setBackground(new Color(40, 95, 60));
+        btnCancelar.setForeground(Color.WHITE);
+        btnCancelar.setFocusPainted(false);
+        btnCancelar.setBorder(BorderFactory.createLineBorder(new Color(220, 200, 163), 1));
+        btnCancelar.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        btnCancelar.addActionListener(e -> { confirmou[0] = false; dialogo.dispose(); });
+        painel.add(btnCancelar);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(480, 175);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
+        return confirmou[0];
     }
 }
 
