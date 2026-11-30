@@ -4,6 +4,7 @@
 \usepackage[brazil]{babel}
 \usepackage[margin=2cm]{geometry}
 \usepackage{lmodern}
+\usepackage{microtype}
 \usepackage{array,tabularx}
 \usepackage{colortbl}
 \usepackage{booktabs}
@@ -15,6 +16,7 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{7pt}
 \renewcommand{\arraystretch}{1.3}
+\sloppy
 
 \begin{document}
 
@@ -66,7 +68,7 @@ Na partida, o jogador começa com 15 vidas na praia e 150 conchas (moeda do jogo
 \textit{\textbf{[Pendente]} Inserir o link oficial do repositório no GitHub.}
 
 \section{Arquitetura do Sistema e Divisão da Equipe}
-Para garantir organização, alta coesão e facilidade de manutenção, o código-fonte em \texttt{src/br/ufv/ccf313/projeto/} foi estruturado em camadas:
+Para garantir organização, alta coesão e facilidade de manutenção, o código-fonte em \path{src/br/ufv/ccf313/projeto/} foi estruturado em camadas:
 \begin{itemize}
     \item \texttt{model} (e subpacotes \texttt{tartaruga}, \texttt{inimigo}, \texttt{mapa}): entidades e regras de domínio (\texttt{Entidade}, \texttt{Jogador}, \texttt{RegistroRanking}, \texttt{TorreTartaruga}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula});
     \item \texttt{service}: serviços de regras e gerenciamento (\texttt{GerenciadorCombate}, \texttt{GerenciadorOndas}, \texttt{GerenciadorRanking});
@@ -95,7 +97,7 @@ Para garantir organização, alta coesão e facilidade de manutenção, o códig
 \end{table}
 
 \section{Modelagem do Sistema (Diagramas)}
-A modelagem do sistema encontra-se em elaboração no arquivo \texttt{docs/diagramas.drawio}, contemplando o Diagrama de Casos de Uso e os Diagramas de Classes das camadas de domínio, serviço e interface.
+A modelagem do sistema encontra-se em elaboração no arquivo \path{docs/diagramas.drawio}, contemplando o Diagrama de Casos de Uso e os Diagramas de Classes das camadas de domínio, serviço e interface.
 
 \textit{\textbf{[Pendente]} Exportar os diagramas atualizados para imagem e inseri-los nesta seção após a conclusão dos módulos restantes.}
 
@@ -156,7 +158,7 @@ A interface gráfica em Swing inicia em \texttt{Main}, abrindo \texttt{TelaPrinc
 \textit{\textbf{[Pendente]} Inserir capturas de tela reais do sistema em execução (Menu, Partida, Modal de Torre, Ranking e Fim de Jogo) e atualizar o fluxo caso novas telas dos módulos pendentes sejam adicionadas.}
 
 \section{Relatório de Testes Automatizados (JUnit)}
-O projeto conta com testes unitários em JUnit 5 no pacote \texttt{br.ufv.ccf313.projeto.test}, executados pela classe \texttt{Runner}. Abaixo está o relato dos módulos de CRUD já finalizados e validados:
+O projeto conta com testes unitários em JUnit 5 no pacote \path{br.ufv.ccf313.projeto.test}, executados pela classe \texttt{Runner}. Abaixo está o relato dos módulos de CRUD já finalizados e validados:
 
 \begin{itemize}
     \item \textbf{Gerenciamento de Torres no Tabuleiro (\texttt{TorreTartarugaTest}):}
