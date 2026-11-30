@@ -415,18 +415,37 @@ public class TelaJogo extends JFrame {
     }
 
     public void abrirModalUpgrade(Celula celula) {
+        TorreTartaruga torre = celula.getTartaruga();
+        if (torre == null) {
+            return;
+        }
+
         pausarJogo();
 
-        int custoUpgrade = 75;
-        String[] opcoes = {
-            "Evoluir Tartaruga (" + custoUpgrade + " conchas)",
-            "Cancelar"
-        };
+        // Exibe os atributos atuais da tartaruga (Read) e as opcoes de evoluir (Update) ou vender (Delete)
+        String infoTorre = torre.getNome() + " (Nv. " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")\n"
+                + "Dano: " + torre.getDano()
+                + " | Alcance: " + torre.getAlcance()
+                + " | Velocidade: " + torre.getVelocidade() + "\n"
+                + "Valor de venda: " + torre.getValorVenda() + " conchas\n\n"
+                + "Escolha uma acao:";
+
+        boolean podeEvoluir = torre.podeEvoluir();
+        String[] opcoes = podeEvoluir
+                ? new String[]{
+                    "Evoluir (" + torre.getCustoUpgrade() + " conchas)",
+                    "Vender (+" + torre.getValorVenda() + " conchas)",
+                    "Cancelar"
+                }
+                : new String[]{
+                    "Vender (+" + torre.getValorVenda() + " conchas)",
+                    "Cancelar"
+                };
 
         int escolha = JOptionPane.showOptionDialog(
                 this,
-                "Deseja melhorar esta tartaruga?",
-                "Upgrade de Torre",
+                infoTorre,
+                "Gerenciar Tartaruga",
                 JOptionPane.DEFAULT_OPTION,
                 JOptionPane.QUESTION_MESSAGE,
                 null,
@@ -434,16 +453,45 @@ public class TelaJogo extends JFrame {
                 opcoes[0]
         );
 
-        if (escolha == 0) {
-            if (jogador.gastarDinheiro(custoUpgrade)) {
-                // TODO (Tomás): chamar o método de upgrade da torre, ex: celula.getTartaruga().evoluir();
-                atualizarHUD();
-            } else {
-                mostrarAvisoSemDinheiro();
+        if (podeEvoluir) {
+            if (escolha == 0) {
+                processarUpgrade(torre);
+            } else if (escolha == 1) {
+                processarVenda(celula);
+            }
+        } else {
+            if (escolha == 0) {
+                processarVenda(celula);
             }
         }
 
         retomarJogo();
+    }
+
+    private void processarUpgrade(TorreTartaruga torre) {
+        if (!torre.podeEvoluir()) {
+            return;
+        }
+
+        int custoUpgrade = torre.getCustoUpgrade();
+        if (!jogador.gastarDinheiro(custoUpgrade)) {
+            mostrarAvisoSemDinheiro();
+            return;
+        }
+
+        torre.evoluir();
+        atualizarHUD();
+    }
+
+    private void processarVenda(Celula celula) {
+        TorreTartaruga removida = mapa.removerTartaruga(celula.getLinha(), celula.getColuna());
+        if (removida != null) {
+            direcaoTartaruga.remove(celula);
+            inclinacaoAtaque.remove(celula);
+            jogador.adicionarDinheiro(removida.getValorVenda());
+            atualizarHUD();
+            painelTabuleiro.repaint();
+        }
     }
 
     private JButton criarBotaoModal(int x, int y, int largura, int altura) {

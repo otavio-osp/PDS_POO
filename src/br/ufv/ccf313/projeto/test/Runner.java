@@ -13,7 +13,8 @@ public class Runner {
             GerenciadorRankingTest.class,
             GerenciadorCombateTest.class,
             MapaTest.class,
-            JogadorTest.class
+            JogadorTest.class,
+            TorreTartarugaTest.class
         );
 
         int totalPassed = 0;

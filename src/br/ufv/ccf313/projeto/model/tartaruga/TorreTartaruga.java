@@ -8,18 +8,21 @@ import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 public abstract class TorreTartaruga extends Entidade {
 
     public static final int NIVEL_MAXIMO = 3;
+    public static final double PERCENTUAL_VENDA = 0.7;
 
     private String nome;
     private int custo;
-    private int alcance;     // quantidade de celulas que a tartaruga alcanca
-    private int dano;        // dano causado por ataque direto no inimigo
-    private int velocidade;  // quantos ataques da antes do inimigo andar uma celula
-    private int nivel;       // nivel atual da tartaruga (1 = base, max = NIVEL_MAXIMO)
+    private int totalInvestido; // soma do custo base com os upgrades aplicados
+    private int alcance;        // quantidade de celulas que a tartaruga alcanca
+    private int dano;           // dano causado por ataque direto no inimigo
+    private int velocidade;     // quantos ataques da antes do inimigo andar uma celula
+    private int nivel;          // nivel atual da tartaruga (1 = base, max = NIVEL_MAXIMO)
 
     public TorreTartaruga(int posX, int posY, String nome, int custo, int alcance, int dano, int velocidade) {
         super(posX, posY);
         this.nome = nome;
         this.custo = custo;
+        this.totalInvestido = custo;
         this.alcance = alcance;
         this.dano = dano;
         this.velocidade = velocidade;
@@ -72,6 +75,15 @@ public abstract class TorreTartaruga extends Entidade {
         return NIVEL_MAXIMO;
     }
 
+    public int getTotalInvestido() {
+        return totalInvestido;
+    }
+
+    // Retorna o valor em conchas devolvido ao vender a tartaruga (70% do total investido)
+    public int getValorVenda() {
+        return (int) Math.round(totalInvestido * PERCENTUAL_VENDA);
+    }
+
     // setters
     public void setCusto(int custo) {
         this.custo = custo;
@@ -89,9 +101,11 @@ public abstract class TorreTartaruga extends Entidade {
         this.velocidade = velocidade;
     }
 
-    // Incrementa o nivel da tartaruga. Chamado pelas subclasses dentro de evoluir().
+    // Incrementa o nivel da tartaruga e acumula o custo do upgrade no total investido.
+    // Chamado pelas subclasses dentro de evoluir().
     protected void incrementarNivel() {
         if (this.nivel < NIVEL_MAXIMO) {
+            this.totalInvestido += getCustoUpgrade();
             this.nivel++;
         }
     }
