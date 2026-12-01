@@ -524,8 +524,8 @@ public class TelaJogo extends JFrame {
 
                 // Valores dentro dos botoes inferiores: EVOLUIR (60 CONCHAS) e VENDER (+70 CONCHAS)
                 g2.setFont(new Font("Monospaced", Font.BOLD, 10));
-                g2.drawString(strCustoUp, 210, 231);
-                g2.drawString(strVenda, 356, 231);
+                g2.drawString(strCustoUp, 210, 233);
+                g2.drawString(strVenda, 356, 233);
             }
         };
         painel.setOpaque(false);

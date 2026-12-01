@@ -1,5 +1,0 @@
-oi;j;8;172;405;2;30/11/2026 22:04:36
-TORRE;TartarugaVerde;1;4;1
-TORRE;TartarugaDePente;3;7;1
-TORRE;TartarugaDePente;5;7;1
-TORRE;TartarugaDePente;7;10;1
