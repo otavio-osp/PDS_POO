@@ -5,7 +5,7 @@
 \usepackage[brazil]{babel}
 \usepackage[margin=2cm]{geometry}
 \usepackage{lmodern}
-\usepackage{microtype} % <-- ADICIONADO: ajusta o espaçamento fino do texto
+\usepackage{microtype} 
 \usepackage{array,tabularx}
 \usepackage{colortbl}
 \usepackage{booktabs}
@@ -21,12 +21,11 @@
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{7pt}
 \renewcommand{\arraystretch}{1.3}
-\emergencystretch=3em % <-- ADICIONADO: impede que palavras longas/código vazem da margem direita
+\emergencystretch=3em 
 
 \usepackage{microtype}
 \emergencystretch=3em
 
-% Permite que palavras muito longas dentro de \texttt quebrem de linha quando necessário
 \let\oldtexttt\texttt
 \renewcommand{\texttt}[1]{%
   \begingroup
@@ -76,14 +75,22 @@ Florestal - MG\\[7pt]
 \tableofcontents
 \newpage
 
-% =========================================================================
-% INÍCIO DA DOCUMENTAÇÃO TÉCNICA FINAL
-% =========================================================================
 
 \section{Visão Geral e Proposta do Sistema}
 O projeto consiste em um jogo de Tower Defense em 2D desenvolvido em Java, utilizando uma interface gráfica simples Swing. O tema central é a conscientização ecológica sobre a poluição marinha e o descarte de dejetos antrópicos nos oceanos, ademais, incluindo curiosidades sobre as diferentes características das tartarugas. O jogador é convocado a proteger a praia posicionando diferentes espécies de tartarugas marinhas, que irão atuar como torres de defesa. As tartarugas atacam resíduos sólidos (garrafas plásticas, redes de pesca e plásticos) que avançam em direção ao mar. Ao destruir os inimigos, são geradas conchas (moeda do jogo) para comprar novas unidades ou realizar upgrades nas torres antigas. Ao final de cada partida, os recordes e estatísticas são gravados no sistema de ranking. O jogo conta com um total de 4 waves, ou seja, rodadas.
 
 \section{Arquitetura do Sistema e Divisão da Equipe}
+
+O grupo fez reuniões pontuais ao longo do semestre para discutir os detalhes de implementação e os passos necessários para a realização do jogo, algumas feitas presencialmente durante as aulas de laboratório da disciplina e outras de maneira remota. 
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{reuniontime.png}
+    \caption{Reunião para discussão dos detalhes do projeto.}
+    \label{fig:reuniontime}
+\end{figure}
+
 
 O sistema foi estruturado sob uma arquitetura modular em camadas, separando regras de negócio, dados, serviços e interface gráfica. Os pacotes em \texttt{src/br/ufv/ccf313/projeto} dividem-se em:
 \begin{itemize}
@@ -108,7 +115,7 @@ A Tabela~\ref{tab:divisao_equipe} resume a divisão de responsabilidades entre o
 \midrule
 Bruna Lima Ribeiro & Inimigos e Sprites & Modelagem de \texttt{InimigoLixo} e subclasses, movimentação e sprites pixel art. \\
 Caroline Melo Silva & Telas e Interação & Menus, navegação, modais de confirmação e captura de eventos. \\
-Helena Santos Perez & Motor de Ondas & Orquestração de ondas (\texttt{GerenciadorOndas}), fila de \textit{spawn}, exceções e dificuldade. \\
+Helena Santos Perez & Motor de Ondas & Orquestração de ondas (\texttt{WaveService}), fila de \textit{spawn} e dificuldade. \\
 Lethícia G. da Silva & Combate e Torres & Classe abstrata base (\texttt{Entidade}), motor de alcance e colisão (\texttt{CollisionService}, \texttt{GerenciadorCombate}) e resolução de dano. \\
 Marina L. X. Soares & Interface e Animação & Renderização do tabuleiro, ciclo do \texttt{Timer} e desenho de ataques diretos. \\
 Otávio Soares Pedroso & Mapa e Jogador & Grade matricial (\texttt{Mapa}), caminho do rio, slots fixos e estado do \texttt{Jogador}. \\
@@ -279,10 +286,10 @@ Implementado por \texttt{Jogador.java} e \texttt{GerenciadorJogador.java}, contr
 \subsection{CRUD 4: Gerenciamento de Ondas de Resíduos}
 Implementado por \texttt{GerenciadorOndas.java} e integrado à fila de \textit{spawn} e aos temporizadores da \texttt{TelaJogo.java}:
 \begin{itemize}
-    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarInimigos(posInicialX, posInicialY)} cria listas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves ($4 + 12w$, totalizando 16, 28, 40 e 52 resíduos). A composição distribui sacolas plásticas (\texttt{LixoPlastico} -- rápidas e frágeis), garrafas PET (\texttt{LixoGarrafa} -- velocidade média e resistência padrão) e redes de pesca fantasmas (\texttt{LixoRede} -- movimento contínuo e blindagem alta).
-    \item \textbf{Read (Monitoramento da Onda):} A interface consulta o estado da onda ativa em tempo real através de \texttt{getWaveAtual()}, \texttt{waveCompleta(inimigosAtivos)}, \texttt{jogoCompleto(inimigosAtivos)}, número de resíduos restantes na fila de surgimento (\texttt{filaSpawn.size()}) e contagem de resíduos ativos em combate (\texttt{inimigosAtivos.size()}). O HUD superior reflete o indicador \texttt{Wave: X/4}.
-    \item \textbf{Update (Avanço e Escalonamento de Wave):} Ao concluir uma onda, \texttt{avancarWave()} incrementa o estágio atual e aplica o escalonamento de dificuldade (\texttt{aplicarBustDeWave}), adicionando $+267$ pontos de vida e $+1$ de velocidade por onda aos novos resíduos.
-    \item \textbf{Delete (Exclusão e Reinício de Onda na Derrota):} Conforme cada resíduo é destruído, ele é removido da lista ativa. Em caso de derrota na onda, os métodos \texttt{excluirWaveAtual} e \texttt{reiniciarOndaAtual(inimigosAtivos, posInicialX, posInicialY)} excluem todos os resíduos da tentativa perdida e da fila de \textit{spawn}, restauram a vida da praia ao valor registrado no início daquela onda (\texttt{vidaAntesDaWave}) e recriam apenas a onda atual, permitindo tentar novamente sem reiniciar a partida desde a Wave 1.
+    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarOnda(numeroWave, posX, posY)} cria listas encadeadas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves. A composição distribui sacolas plásticas (\texttt{LixoPlastico} - rápidas e frágeis), garrafas PET (\texttt{LixoGarrafa} - velocidade média e resistência padrão) e redes de pesca fantasmas (\texttt{LixoRede} - movimento contínuo e blindagem alta).
+    \item \textbf{Read (Monitoramento da Onda):} A interface consulta o estado da onda ativa em tempo real através de \texttt{getWaveAtual()}, número de resíduos restantes na fila de surgimento (\texttt{filaSpawn.size()}) e contagem de resíduos ativos em combate (\texttt{inimigosAtivos.size()}). O HUD superior reflete o indicador \texttt{Wave: X / 4}.
+    \item \textbf{Update (Reinício e Recuperação de Wave):} Em caso de derrota na onda ou falha de estratégia, o método \texttt{reiniciarOndaAtual(inimigosAtivos, posX, posY)} limpa a lista de resíduos em campo, reseta seus pontos de vida, reinicia o percurso a partir do ponto de entrada do rio e restaura a vida da praia ao valor registrado no início daquela onda específica (\texttt{vidaAntesDaWave}), permitindo ao jogador tentar novamente com o mesmo saldo e torres posicionadas.
+    \item \textbf{Delete (Finalização e Limpeza):} Conforme cada resíduo tem seus pontos de vida zerados pelos ataques das tartarugas, ele é removido da lista ativa; ao final de todos os resíduos da onda sem que as vidas da praia se esgotem, a onda é concluída e liberada da memória, avançando para a onda seguinte até a tela final de vitória.
 \end{itemize}
 
 \subsection{CRUD 5: Gerenciamento de Partidas Salvas (Save Game)}
@@ -324,7 +331,7 @@ O ciclo de enfrentamento opera em quatro etapas principais ao longo de cada bati
     \item \textbf{Sobrecarga (\textit{Overload}):} Aplicada nos construtores de \texttt{Entidade()} e \texttt{Entidade(int, int)} e nas assinaturas de \texttt{CollisionService.verificarColisoesEAtaques}, que aceita tanto \texttt{List<TorreTartaruga>} quanto o objeto \texttt{Mapa} diretamente.
     \item \textbf{Composição (\textit{has-a}):} \texttt{RegistroAtaque} agrega referências diretas a uma \texttt{TorreTartaruga} e a um \texttt{InimigoLixo}; \texttt{CollisionService} mantém internamente a lista de disparos do turno; e \texttt{Celula} agrega opcionalmente uma torre posicionada.
     \item \textbf{Encapsulamento e Modularidade:} Todos os atributos são \texttt{private}. A evolução de nível é protegida pelo método \texttt{protected incrementarNivel()}, e \texttt{CollisionService} expõe apenas coleções imutáveis (\texttt{Collections.unmodifiableList}) para a camada gráfica.
-    \item \textbf{Tratamento de Exceções:} Uso de programação defensiva contra referências nulas/vazias nos serviços, captura de \texttt{UnsupportedOperationException} ao limpar listas imutáveis e integração com as exceções checadas \texttt{PosicaoInvalidaException} (validação de coordenadas na alocação de torres e no \textit{spawn} inicial do \texttt{GerenciadorOndas}) e \texttt{WaveInvalidaException} (validação do intervalo e limite das 4 ondas), tratadas via blocos \texttt{try/catch} na \texttt{TelaJogo}.
+    \item \textbf{Tratamento de Exceções:} Uso de programação defensiva contra referências nulas/vazias nos serviços, captura de \texttt{UnsupportedOperationException} ao limpar listas imutáveis e integração com a exceção checada \texttt{PosicaoInvalidaException} na alocação de torres no tabuleiro.
 \end{itemize}
 
 \section{Visão Geral da Interface Gráfica (GUI)}
@@ -433,14 +440,6 @@ Para garantir a integridade dos dados salvos e a confiabilidade do sistema de pe
 \bottomrule
 \end{tabularx}
 \end{table}
-
-\subsection{Testes do Módulo de Gerenciamento de Ondas (\texttt{GerenciadorOndasTest})}
-Para validar a progressão das 4 waves, o escalonamento de dificuldade, o reinício da onda atual e o lançamento das exceções de domínio, foram implementados testes unitários automatizados em JUnit 5 na classe \texttt{GerenciadorOndasTest}:
-\begin{itemize}
-    \item \textbf{Partes testadas:} Inicialização de estado (\texttt{getWaveAtual}, \texttt{getTotalWaves}), geração de inimigos (\texttt{gerarInimigos}), avanço e alteração de wave (\texttt{avancarWave}, \texttt{setWaveAtual}), verificação de conclusão (\texttt{waveCompleta}, \texttt{jogoCompleto}) e limpeza/reinício de onda (\texttt{excluirWaveAtual}, \texttt{reiniciarOndaAtual}).
-    \item \textbf{Cenários considerados:} Conferência da quantidade escalonada de resíduos nas 4 waves (16, 28, 40 e 52 inimigos), aumento progressivo de vida ($+267$ por onda) e velocidade, limpeza e recriação apenas da onda atual sem resetar o progresso geral, e lançamento de \texttt{PosicaoInvalidaException} e \texttt{WaveInvalidaException} em entradas inválidas ou ao ultrapassar o limite de 4 ondas.
-    \item \textbf{Resultados esperados e obtidos:} Todos os testes executaram com 100\% de aprovação, validando o comportamento do motor de ondas antes da integração com a \texttt{TelaJogo}.
-\end{itemize}
 
 \subsection{Demais Suítes de Testes Automatizados}
 \begin{itemize}
