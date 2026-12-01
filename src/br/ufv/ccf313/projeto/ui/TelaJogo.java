@@ -364,20 +364,14 @@ public class TelaJogo extends JFrame {
                     int waveConcluida = gerenciadorOndas.getWaveAtual();
 
                     pararLoops();
-
-                    JOptionPane.showMessageDialog(
-                            this,
-                            "VITÓRIAAAA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
-                            "Wave Concluída!",
-                            JOptionPane.INFORMATION_MESSAGE
-                    );
+                    mostrarVitoriaWave(waveConcluida);
 
                     gerenciadorOndas.avancarWave();
                     contadorTicks = 0;
                     carregarWaveAtual();
                     atualizarHUD();
 
-                    iniciarLoops(); // <-- se o VS Code sublinhar em vermelho, troque pelo nome do seu timer (ex: timerJogo.start())
+                    iniciarLoops();
                 } catch (WaveInvalidaException e) {
                     pararLoops();
                     JOptionPane.showMessageDialog(this, e.getMessage(), "Erro ao avançar wave", JOptionPane.ERROR_MESSAGE);
@@ -471,48 +465,102 @@ public class TelaJogo extends JFrame {
 
         pausarJogo();
 
-        // Exibe os atributos atuais da tartaruga (Read) e as opcoes de evoluir (Update) ou vender (Delete)
-        String infoTorre = torre.getNome() + " (Nv. " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")\n"
-                + "Dano: " + torre.getDano()
-                + " | Alcance: " + torre.getAlcance()
-                + " | Velocidade: " + torre.getVelocidade() + "\n"
-                + "Valor de venda: " + torre.getValorVenda() + " conchas\n\n"
-                + "Escolha uma acao:";
-
-        boolean podeEvoluir = torre.podeEvoluir();
-        String[] opcoes = podeEvoluir
-                ? new String[]{
-                    "Evoluir (" + torre.getCustoUpgrade() + " conchas)",
-                    "Vender (+" + torre.getValorVenda() + " conchas)",
-                    "Cancelar"
-                }
-                : new String[]{
-                    "Vender (+" + torre.getValorVenda() + " conchas)",
-                    "Cancelar"
-                };
-
-        int escolha = JOptionPane.showOptionDialog(
-                this,
-                infoTorre,
-                "Gerenciar Tartaruga",
-                JOptionPane.DEFAULT_OPTION,
-                JOptionPane.QUESTION_MESSAGE,
-                null,
-                opcoes,
-                opcoes[0]
-        );
-
-        if (podeEvoluir) {
-            if (escolha == 0) {
-                processarUpgrade(torre);
-            } else if (escolha == 1) {
+        Image imgUpgrade = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_upgrade_tartaruga.png");
+        if (imgUpgrade == null) {
+            // Fallback caso a imagem nao seja encontrada
+            String infoTorre = torre.getNome() + " (Nv. " + torre.getNivel() + "/" + torre.getNivelMaximo() + ")\n"
+                    + "Dano: " + torre.getDano() + " | Alcance: " + torre.getAlcance()
+                    + " | Velocidade: " + torre.getVelocidade() + "\nValor de venda: " + torre.getValorVenda() + " conchas";
+            String[] opcoes = torre.podeEvoluir()
+                    ? new String[]{"Evoluir (" + torre.getCustoUpgrade() + ")", "Vender (+" + torre.getValorVenda() + ")", "Cancelar"}
+                    : new String[]{"Vender (+" + torre.getValorVenda() + ")", "Cancelar"};
+            int escolha = JOptionPane.showOptionDialog(this, infoTorre, "Gerenciar Tartaruga",
+                    JOptionPane.DEFAULT_OPTION, JOptionPane.QUESTION_MESSAGE, null, opcoes, opcoes[0]);
+            if (torre.podeEvoluir()) {
+                if (escolha == 0) processarUpgrade(torre);
+                else if (escolha == 1) processarVenda(celula);
+            } else if (escolha == 0) {
                 processarVenda(celula);
             }
-        } else {
-            if (escolha == 0) {
-                processarVenda(celula);
-            }
+            retomarJogo();
+            return;
         }
+
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        final boolean podeEvoluir = torre.podeEvoluir();
+        final String strNivel = String.valueOf(torre.getNivel());
+        final String strNivelMax = String.valueOf(torre.getNivelMaximo());
+        final String strDano = String.valueOf(torre.getDano());
+        final String strAlcance = String.valueOf(torre.getAlcance());
+        final String strVelocidade = String.valueOf(torre.getVelocidade());
+        final String strVenda = String.valueOf(torre.getValorVenda());
+        final String strCustoUp = podeEvoluir ? String.valueOf(torre.getCustoUpgrade()) : "MAX";
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.drawImage(imgUpgrade, 0, 0, getWidth(), getHeight(), this);
+
+                g2.setColor(Color.WHITE);
+
+                // Nivel: (NV. 1 / 3)
+                g2.setFont(new Font("Monospaced", Font.BOLD, 20));
+                g2.drawString(strNivel, 442, 142);
+                g2.drawString(strNivelMax, 468, 142);
+
+                // Atributos: DANO: 20 | ALCANCE: 2 | VELOCIDADE: 3
+                g2.setFont(new Font("Monospaced", Font.BOLD, 16));
+                g2.drawString(strDano, 250, 163);
+                g2.drawString(strAlcance, 352, 163);
+                g2.drawString(strVelocidade, 463, 163);
+
+                // VALOR DE VENDA: 70 CONCHAS
+                g2.drawString(strVenda, 361, 182);
+
+                // Valores dentro dos botoes inferiores: EVOLUIR (60 CONCHAS) e VENDER (+70 CONCHAS)
+                g2.setFont(new Font("Monospaced", Font.BOLD, 10));
+                g2.drawString(strCustoUp, 210, 231);
+                g2.drawString(strVenda, 356, 231);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Coordenadas da placa tela_upgrade_tartaruga (680x340)
+        JButton btnFechar = criarBotaoModal(570, 18, 52, 52);
+        btnFechar.addActionListener(e -> dialogo.dispose());
+
+        JButton btnEvoluir = criarBotaoModal(72, 220, 178, 42);
+        btnEvoluir.addActionListener(e -> {
+            dialogo.dispose();
+            if (podeEvoluir) {
+                processarUpgrade(torre);
+            }
+        });
+
+        JButton btnVender = criarBotaoModal(264, 220, 178, 42);
+        btnVender.addActionListener(e -> {
+            dialogo.dispose();
+            processarVenda(celula);
+        });
+
+        JButton btnCancelar = criarBotaoModal(456, 220, 152, 42);
+        btnCancelar.addActionListener(e -> dialogo.dispose());
+
+        painel.add(btnFechar);
+        painel.add(btnEvoluir);
+        painel.add(btnVender);
+        painel.add(btnCancelar);
+
+        dialogo.setContentPane(painel);
+        dialogo.setSize(680, 340);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
 
         retomarJogo();
     }
@@ -653,7 +701,7 @@ public class TelaJogo extends JFrame {
                 g2.setFont(new Font("Monospaced", Font.BOLD, 26));
                 g2.setColor(Color.WHITE);
                 g2.drawString(textoScore, 318, 234);
-                g2.drawString(textoWave, 325, 272);
+                g2.drawString(textoWave, 325, 267);
             }
         };
         painel.setOpaque(false);
@@ -670,6 +718,44 @@ public class TelaJogo extends JFrame {
         dialogo.setVisible(true);
 
         voltarAoMenu();
+    }
+
+    public void mostrarVitoriaWave(int waveConcluida) {
+        Image imgVitoriaWave = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_vitoria.png");
+
+        if (imgVitoriaWave == null) {
+            JOptionPane.showMessageDialog(
+                    this,
+                    "VITÓRIAAAA! Você venceu a Wave " + waveConcluida + "!\nPrepare-se para a próxima onda.",
+                    "Wave Concluída!",
+                    JOptionPane.INFORMATION_MESSAGE
+            );
+            return;
+        }
+
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(imgVitoriaWave, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Botao OK centralizado na base da placa (janela 640x360)
+        JButton btnOk = criarBotaoModal(196, 224, 212, 54);
+        btnOk.addActionListener(e -> dialogo.dispose());
+
+        painel.add(btnOk);
+        dialogo.setContentPane(painel);
+        dialogo.setSize(640, 360);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
     }
 
     private void voltarAoMenu() {
@@ -821,25 +907,64 @@ public class TelaJogo extends JFrame {
     }
 
     private void exibirModalDerrotaWave() {
-    Object[] opcoes = { "Excluir Wave e Tentar Novamente", "Voltar para Tela de Início" };
+    Image imgDerrota = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_derrota.png");
 
-    int escolha = JOptionPane.showOptionDialog(
-            this,
-            "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\n"
-            + "O que deseja fazer?",
-            "Derrota na Wave",
-            JOptionPane.YES_NO_OPTION,
-            JOptionPane.ERROR_MESSAGE,
-            null,
-            opcoes,
-            opcoes[0]
-    );
+        if (imgDerrota == null) {
+            Object[] opcoes = {"Excluir Wave e Tentar Novamente", "Voltar para Tela de Início"};
+            int escolha = JOptionPane.showOptionDialog(this,
+                    "Derrota na Wave " + gerenciadorOndas.getWaveAtual() + "!\nO que deseja fazer?",
+                    "Derrota na Wave", JOptionPane.YES_NO_OPTION, JOptionPane.ERROR_MESSAGE, null, opcoes, opcoes[0]);
+            if (escolha == JOptionPane.YES_OPTION) {
+                reiniciarWaveAtual();
+            } else {
+                voltarParaTelaInicio();
+            }
+            return;
+        }
 
-    if (escolha == JOptionPane.YES_OPTION) {
-        reiniciarWaveAtual();
-    } else {
-        voltarParaTelaInicio();
-    }
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        final String numWave = String.valueOf(gerenciadorOndas.getWaveAtual());
+
+        JPanel painel = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                Graphics2D g2 = (Graphics2D) g;
+                g2.drawImage(imgDerrota, 0, 0, getWidth(), getHeight(), this);
+
+                // Numero da wave logo apos "VOCE FOI DERROTADO NA WAVE:"
+                g2.setFont(new Font("Monospaced", Font.BOLD, 20));
+                g2.setColor(Color.WHITE);
+                g2.drawString(numWave, 468, 152);
+            }
+        };
+        painel.setOpaque(false);
+        painel.setLayout(null);
+
+        // Botao esquerdo: EXCLUIR WAVE E TENTAR NOVAMENTE (680x340)
+        JButton btnTentarNovamente = criarBotaoModal(108, 224, 198, 48);
+        btnTentarNovamente.addActionListener(e -> {
+            dialogo.dispose();
+            reiniciarWaveAtual();
+        });
+
+        // Botao direito: SAIR DA PARTIDA
+        JButton btnSairPartida = criarBotaoModal(314, 224, 192, 48);
+        btnSairPartida.addActionListener(e -> {
+            dialogo.dispose();
+            voltarParaTelaInicio();
+        });
+
+        painel.add(btnTentarNovamente);
+        painel.add(btnSairPartida);
+
+        dialogo.setContentPane(painel);
+        dialogo.setSize(680, 340);
+        dialogo.setLocationRelativeTo(this);
+        dialogo.setVisible(true);
 }
 
     private void reiniciarWaveAtual() {

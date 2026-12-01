@@ -113,8 +113,8 @@ public class TelaHistorico extends JFrame {
             painelModal.setOpaque(false);
             painelModal.setLayout(null);
 
-            // Botao SIM (esquerda - tartaruga brava)
-            JButton btnSim = criarBotaoInvisivel(160, 242, 132, 48);
+            // Botao SIM (tartaruga brava) na janela 680x340
+            JButton btnSim = criarBotaoInvisivel(136, 252, 164, 52);
             btnSim.addActionListener(ev -> {
                 gerenciador.limparHistorico();
                 for (JLabel lbl : labelsPosicoes) {
@@ -123,15 +123,15 @@ public class TelaHistorico extends JFrame {
                 dialogo.dispose();
             });
 
-            // Botao NAO (direita - tartaruga feliz)
-            JButton btnNao = criarBotaoInvisivel(304, 242, 132, 48);
+            // Botao NAO (tartaruga feliz) na janela 680x340
+            JButton btnNao = criarBotaoInvisivel(314, 252, 164, 52);
             btnNao.addActionListener(ev -> dialogo.dispose());
 
             painelModal.add(btnSim);
             painelModal.add(btnNao);
 
             dialogo.setContentPane(painelModal);
-            dialogo.setSize(600, 390);
+            dialogo.setSize(680, 340);
             dialogo.setLocationRelativeTo(this);
             dialogo.setVisible(true);
         });
