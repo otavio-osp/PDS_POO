@@ -10,12 +10,14 @@ public class Runner {
 
     public static void main(String[] args) {
         List<Class<?>> testClasses = List.of(
+            GerenciadorSaveGameTest.class,
             GerenciadorRankingTest.class,
             GerenciadorCombateTest.class,
             CollisionServiceTest.class,
             InimigoLixoTest.class,
             MapaTest.class,
-            JogadorTest.class
+            JogadorTest.class,
+            TorreTartarugaTest.class
         );
 
         int totalPassed = 0;

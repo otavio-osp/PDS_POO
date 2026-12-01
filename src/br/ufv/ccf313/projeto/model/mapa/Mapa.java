@@ -59,51 +59,58 @@ public class Mapa {
     }
 
     public void inicializarCaminhoPadrao() {
+        // 1. Linha 2 até a coluna 6 (Colunas 0 a 6)
         for (int c = 0; c <= 6; c++) {
             adicionarCelulaCaminho(2, c);
         }
-        for (int l = 3; l <= 5; l++) {
+        // 2. Desce até a linha 4 (Coluna 6, Linhas 3 a 4)
+        for (int l = 3; l <= 4; l++) {
             adicionarCelulaCaminho(l, 6);
         }
-        for (int c = 5; c >= 2; c--) {
-            adicionarCelulaCaminho(5, c);
+        // 3. Segue até a coluna 3 (Linha 4, Colunas 5 a 3)
+        for (int c = 5; c >= 3; c--) {
+            adicionarCelulaCaminho(4, c);
         }
-        for (int l = 6; l <= 7; l++) {
-            adicionarCelulaCaminho(l, 2);
+        // 4. Desce até a linha 6 (Coluna 3, Linhas 5 a 6)
+        for (int l = 5; l <= 6; l++) {
+            adicionarCelulaCaminho(l, 3);
         }
-        for (int c = 3; c <= 13; c++) {
-            adicionarCelulaCaminho(7, c);
+        // 5. Segue reto até o fim pra direita (Linha 6, Colunas 4 a 13)
+        for (int c = 4; c <= 13; c++) {
+            adicionarCelulaCaminho(6, c);
         }
     }
 
     public void inicializarSlotsFixosPadrao() {
-        adicionarSlotTorre(1, 1);
-        adicionarSlotTorre(1, 3);
-        adicionarSlotTorre(1, 5);
-        adicionarSlotTorre(3, 1);
+        // Fileira superior na areia (Linha 1, acima do rio)
+        adicionarSlotTorre(1, 2);
+        adicionarSlotTorre(1, 4);
+        adicionarSlotTorre(1, 6);
+
+        // Curva vertical à direita (Coluna 7)
+        adicionarSlotTorre(3, 7);
+
+        // Centro (Linhas 3 e 4, na península de areia entre os rios)
         adicionarSlotTorre(3, 3);
         adicionarSlotTorre(3, 5);
-
-        adicionarSlotTorre(3, 7);
-        adicionarSlotTorre(4, 7);
-
         adicionarSlotTorre(4, 2);
-        adicionarSlotTorre(4, 4);
 
-        adicionarSlotTorre(6, 1);
-        adicionarSlotTorre(7, 1);
 
-        adicionarSlotTorre(6, 4);
-        adicionarSlotTorre(6, 6);
-        adicionarSlotTorre(6, 8);
-        adicionarSlotTorre(6, 10);
-        adicionarSlotTorre(6, 12);
+        // Fileira longa de conchas acima do canal inferior (Linha 5)
+        adicionarSlotTorre(5, 5);
+        adicionarSlotTorre(5, 7);
+        adicionarSlotTorre(5, 9);
+        adicionarSlotTorre(5, 11);
 
-        adicionarSlotTorre(8, 3);
-        adicionarSlotTorre(8, 5);
-        adicionarSlotTorre(8, 7);
-        adicionarSlotTorre(8, 9);
-        adicionarSlotTorre(8, 11);
+        // Margem esquerda (Linhas 5, 6 e 7)
+        adicionarSlotTorre(6, 2);
+        adicionarSlotTorre(7, 4);
+
+        // Margem inferior na areia (Linha 8 e saída)
+        adicionarSlotTorre(7, 6);
+        adicionarSlotTorre(7, 8);
+        adicionarSlotTorre(7, 10);
+        adicionarSlotTorre(7, 12);
     }
 
     // Marca uma celula como parte do caminho dos inimigos e adiciona na lista ordenada.

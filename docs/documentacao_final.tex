@@ -1,9 +1,11 @@
+
 \documentclass[11pt,a4paper]{article}
 \usepackage[utf8]{inputenc}
 \usepackage[T1]{fontenc}
 \usepackage[brazil]{babel}
 \usepackage[margin=2cm]{geometry}
 \usepackage{lmodern}
+\usepackage{microtype} 
 \usepackage{array,tabularx}
 \usepackage{colortbl}
 \usepackage{booktabs}
@@ -12,11 +14,26 @@
 \usetikzlibrary{arrows.meta}
 \usepackage{hyperref}
 \usepackage{graphicx}
+\usepackage{graphicx}
+\graphicspath{ {./imagens/} }
 \usepackage{float}
 \hypersetup{colorlinks=true,urlcolor=blue,linkcolor=black}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{7pt}
 \renewcommand{\arraystretch}{1.3}
+\emergencystretch=3em 
+
+\usepackage{microtype}
+\emergencystretch=3em
+
+\let\oldtexttt\texttt
+\renewcommand{\texttt}[1]{%
+  \begingroup
+  \ttfamily
+  \hyphenchar\font=`\-
+  #1%
+  \endgroup
+}
 
 \begin{document}
 
@@ -58,30 +75,39 @@ Florestal - MG\\[7pt]
 \tableofcontents
 \newpage
 
-% =========================================================================
-% INÍCIO DA DOCUMENTAÇÃO TÉCNICA FINAL
-% =========================================================================
 
 \section{Visão Geral e Proposta do Sistema}
-\textit{\textbf{O que colocar:} Apresentar brevemente o problema resolvido, o objetivo do jogo (Tower Defense de conscientização ambiental com 10 ondas), as regras principais (conchas, vidas da praia, vitória/derrota) e o link do repositório no GitHub.}
+O projeto consiste em um jogo de Tower Defense em 2D desenvolvido em Java, utilizando uma interface gráfica simples Swing. O tema central é a conscientização ecológica sobre a poluição marinha e o descarte de dejetos antrópicos nos oceanos, ademais, incluindo curiosidades sobre as diferentes características das tartarugas. O jogador é convocado a proteger a praia posicionando diferentes espécies de tartarugas marinhas, que irão atuar como torres de defesa. As tartarugas atacam resíduos sólidos (garrafas plásticas, redes de pesca e plásticos) que avançam em direção ao mar. Ao destruir os inimigos, são geradas conchas (moeda do jogo) para comprar novas unidades ou realizar upgrades nas torres antigas. Ao final de cada partida, os recordes e estatísticas são gravados no sistema de ranking. O jogo conta com um total de 4 waves, ou seja, rodadas.
 
 \section{Arquitetura do Sistema e Divisão da Equipe}
 
+O grupo fez reuniões pontuais ao longo do semestre para discutir os detalhes de implementação e os passos necessários para a realização do jogo, algumas feitas presencialmente durante as aulas de laboratório da disciplina e outras de maneira remota. 
+
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{reuniontime.png}
+    \caption{Reunião para discussão dos detalhes do projeto.}
+    \label{fig:reuniontime}
+\end{figure}
+
+
 O sistema foi estruturado sob uma arquitetura modular em camadas, separando regras de negócio, dados, serviços e interface gráfica. Os pacotes em \texttt{src/br/ufv/ccf313/projeto} dividem-se em:
 \begin{itemize}
-    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{Jogador}).
-    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{WaveService}, \texttt{GerenciadorRanking}).
-    \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}).
     \item \texttt{exception}: Exceções customizadas de domínio (\texttt{PosicaoInvalidaException}, \texttt{WaveInvalidaException}).
-    \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5.
+    \item \texttt{model}: Entidades de domínio (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{TartarugaVerde}, \texttt{InimigoLixo}, \texttt{Mapa}, \texttt{Celula}, \texttt{TipoCelula}, \texttt{Jogador}, \texttt{DadosPartida}, \texttt{RegistroRanking}).
+    \item \texttt{resource}: Arquivos PNG e JPG que possuem as telas gráficas e sprites pixel art.
+    \item \texttt{service}: Motores de regras de negócio (\texttt{CollisionService}, \texttt{GerenciadorCombate}, \texttt{GerenciadorJogador}, \texttt{GerenciadorOndas}, \texttt{GerenciadorRanking}, \texttt{GerenciadorSaveGame}).
+    \item \texttt{test}: Suíte de testes unitários automatizados em JUnit 5 (\texttt{Runner}, \texttt{GerenciadorSaveGameTest}, \texttt{GerenciadorRankingTest}, etc.).
+    \item \texttt{ui}: Camada gráfica em Java Swing (\texttt{Main}, \texttt{TelaJogo}, \texttt{TelaPrincipal}, \texttt{TelaHistorico}, \texttt{TelaSaveGame}).
 \end{itemize}
 
 A Tabela~\ref{tab:divisao_equipe} resume a divisão de responsabilidades entre os integrantes.
 
-\begin{table}[h]
+\begin{table}[H]
 \centering
 \small
-\caption{Matriz de Responsabilidades Técnicas por Integrante}
+\caption{Matriz de Responsabilidades por integrante}
 \label{tab:divisao_equipe}
 \begin{tabularx}{\textwidth}{l p{3.2cm} X}
 \toprule
@@ -90,16 +116,91 @@ A Tabela~\ref{tab:divisao_equipe} resume a divisão de responsabilidades entre o
 Bruna Lima Ribeiro & Inimigos e Sprites & Modelagem de \texttt{InimigoLixo} e subclasses, movimentação e sprites pixel art. \\
 Caroline Melo Silva & Telas e Interação & Menus, navegação, modais de confirmação e captura de eventos. \\
 Helena Santos Perez & Motor de Ondas & Orquestração de ondas (\texttt{WaveService}), fila de \textit{spawn} e dificuldade. \\
-Lethícia G. da Silva & Combate e Torres & Classes base (\texttt{Entidade}, \texttt{TorreTartaruga}), \texttt{TartarugaVerde}, motor de alcance e colisão (\texttt{CollisionService}, \texttt{GerenciadorCombate}) e resolução de dano. \\
+Lethícia G. da Silva & Combate e Torres & Classe abstrata base (\texttt{Entidade}), motor de alcance e colisão (\texttt{CollisionService}, \texttt{GerenciadorCombate}) e resolução de dano. \\
 Marina L. X. Soares & Interface e Animação & Renderização do tabuleiro, ciclo do \texttt{Timer} e desenho de ataques diretos. \\
 Otávio Soares Pedroso & Mapa e Jogador & Grade matricial (\texttt{Mapa}), caminho do rio, slots fixos e estado do \texttt{Jogador}. \\
 Pedro Mendes Gonzaga & Persistência e Ranking & Serialização de partidas em arquivo, ranking ordenado e histórico. \\
-Tomás Viana Resende & Espécies de Torres & Subclasses avançadas (\texttt{TartarugaDeCouro}, \texttt{TartarugaDePente}) e balanceamento. \\
+Tomás Viana Resende & Espécies de Torres & Modelagem de \texttt{TorreTartaruga} e subclasses. \\
 \bottomrule
 \end{tabularx}
 \end{table}
 
-\subsection{Módulo de Combate, Detecção de Alcance e Torres}
+\section{Entidades de Domínio: Torres e Resíduos Marinhos}
+\subsection{InimigoLixo.java}
+
+A classe \texttt{InimigoLixo.java} estende a classe abstrata \texttt{Entidade}, aplicando o conceito de herança para herdar os atributos de posicionamento no mapa e o indicador booleano \texttt{ativa} que controla seu ciclo de vida. Por ser declarada como \texttt{abstract}, impede a instanciação de um inimigo genérico e estabelece um contrato comum para os três tipos de resíduos do jogo (\texttt{LixoGarrafa}, \texttt{LixoPlastico} e \texttt{LixoRede}). Todos os seus atributos são declarados como \texttt{private} (Figura~\ref{fig:superclasse_lixo}), garantindo o encapsulamento e exigindo que as subclasses inicializem seus próprios valores de vida, velocidade, recompensa e dano via construtor da superclasse (\texttt{super}).
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{superclasse_lixo.png}
+    \caption{Recorte do código da classe mãe \texttt{InimigoLixo}.}
+    \label{fig:superclasse_lixo}
+\end{figure}
+
+Além disso, \texttt{InimigoLixo} aplica o polimorfismo de sobrescrita (\texttt{@Override}) no método \texttt{atualizar()} de \texttt{Entidade} (Figura~\ref{fig:recortesobrescritalixo}) para deslocar o lixo ao longo da lista de coordenadas fornecida pelo mapa (\texttt{definirCaminho}), controlando inclusive velocidades reduzidas em que o avanço ocorre a cada dois turnos, como ocorre com a rede de pesca. Ademais, centraliza o controle de estado interno por meio dos métodos \texttt{receberDano}, \texttt{chegouAoFim} e \texttt{aplicarBustDeWave}, permitindo que os serviços de combate e ondas manipulem qualquer subclasse de forma uniforme através da referência \texttt{InimigoLixo}.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{recortesobrescritalixo.png}
+    \caption{Lógica para definir o caminho do lixo no mapa e exemplo de sobrescrita de função.}
+    \label{fig:recortesobrescritalixo}
+\end{figure}
+
+A partir da estrutura definida em \texttt{InimigoLixo}, foram implementadas três subclasses concretas que representam os resíduos do jogo.
+
+\subsubsection{LixoGarrafa.java}
+Subclasse de \texttt{InimigoLixo} que representa um inimigo rápido e ágil, focado em avançar rapidamente pelo percurso para pressionar as defesas do jogador.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{lixogarrafa.png}
+    \caption{Subclasse \texttt{LixoGarrafa}.}
+    \label{fig:lixogarrafa}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\linewidth]{lixo_garrafa_plastica_24x24.png}
+    \caption{Ilustração do inimigo \texttt{LixoGarrafa}.}
+    \label{fig:sprite_garrafa}
+\end{figure}
+
+\subsubsection{LixoPlastico.java}
+Subclasse de \texttt{InimigoLixo} que representa o inimigo padrão e equilibrado do jogo, servindo como base para compor o volume principal das ondas de ataque.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{lixoplastico.png}
+    \caption{Subclasse \texttt{LixoPlastico}.}
+    \label{fig:lixoplastico}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\linewidth]{lixo_sacola_plastica_24x24.png}
+    \caption{Ilustração do inimigo \texttt{LixoPlastico}.}
+    \label{fig:sprite_plastico}
+\end{figure}
+
+\subsubsection{LixoRede.java}
+Subclasse de \texttt{InimigoLixo} que atua como o inimigo tanque do jogo, possuindo alta resistência para absorver os ataques das torres enquanto avança lentamente e representa a maior ameaça caso alcance o final do percurso.
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.9\linewidth]{lixorede.png}
+    \caption{Subclasse \texttt{LixoRede}.}
+    \label{fig:lixorede}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.3\linewidth]{lixo_rede_pesca_24x24.png}
+    \caption{Ilustração do inimigo \texttt{LixoRede}.}
+    \label{fig:sprite_rede}
+\end{figure}
+
+
+\section{Módulo de Combate, Detecção de Alcance e Torres}
 
 Este subsistema concentra a infraestrutura base de defensores e o motor de resolução de ataques do jogo:
 \begin{itemize}
@@ -108,7 +209,7 @@ Este subsistema concentra a infraestrutura base de defensores e o motor de resol
     \item \textbf{Integração Intermódulos:} Consulta células e trajeto em \texttt{Mapa}, aplica dano em \texttt{InimigoLixo}, atualiza conchas/vidas em \texttt{Jogador} e fornece os disparos do turno para a renderização (\texttt{g.drawLine}) na \texttt{TelaJogo}.
 \end{itemize}
 
-\subsection{Módulo de Interface Gráfica, Navegação e Interação com o Usuário}
+\section{Módulo de Interface Gráfica, Navegação e Interação com o Usuário}
 
 Este subsistema concentra a camada de apresentação e o fluxo de interação entre o jogador e o motor de regras do jogo, desenvolvido integralmente em Java Swing dentro do pacote \texttt{ui}:
 \begin{itemize}
@@ -118,18 +219,112 @@ Este subsistema concentra a camada de apresentação e o fluxo de interação en
     \item \textbf{Integração Intermódulos:} Conecta as ações do usuário às classes de domínio e serviço, instanciando \texttt{Jogador} e \texttt{Mapa}, acionando \texttt{GerenciadorOndas} para o avanço e geração de inimigos, invocando \texttt{GerenciadorCombate} a cada ciclo do temporizador para resolução de ataques e danos na praia, e persistindo os resultados finais em \texttt{GerenciadorRanking}.
 \end{itemize}
 
-\section{Modelagem do Sistema (Diagramas)}
-\textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas de Casos de Uso e de Classes do sistema.}
+\subsection{Módulo de Mapa, Tabuleiro e Jogador}
 
+Este subsistema estrutura a representação espacial do campo de batalha e o gerenciamento de estado e perfil do jogador:
+\begin{itemize}
+    \item \textbf{Tabuleiro e Células (\texttt{Mapa.java}, \texttt{Celula.java}, \texttt{TipoCelula.java}):} Modela a grade matricial padrão de $10 \times 14$ células (\texttt{LINHAS\_PADRAO = 10}, \texttt{COLUNAS\_PADRAO = 14}), classificadas pelo enumerador \texttt{TipoCelula} em \texttt{LIVRE}, \texttt{OCUPADA}, \texttt{CAMINHO} e \texttt{BLOQUEADA}. Define a rota ordenada do rio em zigue-zague (24 células da entrada à saída) e os 17 pontos fixos às margens (\texttt{inicializarSlotsFixosPadrao}), validando o posicionamento de defensores via \texttt{colocarTartaruga} e \texttt{posicionarTartaruga} com lançamento de \texttt{PosicaoInvalidaException} para posições inválidas ou ocupadas.
+    \item \textbf{Estado de Partida e Perfis (\texttt{Jogador.java}, \texttt{GerenciadorJogador.java}):} A classe \texttt{Jogador} concentra os atributos temporários da partida (\texttt{VIDA\_PADRAO = 15}, \texttt{DINHEIRO\_PADRAO = 150}, \texttt{score} e \texttt{waveAtual}) e os dados persistentes de perfil (\texttt{nome}, \texttt{totalVitorias}, \texttt{totalDerrotas}, \texttt{conchasAcumuladas} e \texttt{tituloPerfil}), com serialização em texto via \texttt{toArquivo()} e \texttt{fromArquivo()}. O serviço \texttt{GerenciadorJogador} provê as operações completas de CRUD e persistência em \path{data/jogadores.txt}.
+    \item \textbf{Integração Intermódulos:} Fornece a lista ordenada de coordenadas (\texttt{getCaminho()}) e os slots ocupados (\texttt{getCelulasComTartaruga()}) para a movimentação de \texttt{InimigoLixo} e o cálculo de alcance em \texttt{GerenciadorCombate} e \texttt{CollisionService}, além de receber créditos de abate, gastos de compra/upgrade e danos na praia acionados pela \texttt{TelaJogo}.
+\end{itemize}
+
+\subsection{Módulo de Persistência, Save Game e Ranking (CRUDs 1 e 5)}
+
+Este subsistema concentra os mecanismos de serialização em arquivos de texto, histórico de partidas e gestão de saves, sob responsabilidade do integrante Pedro Mendes Gonzaga:
+\begin{itemize}
+    \item \textbf{Modelo de Persistência (\texttt{DadosPartida.java}, \texttt{RegistroRanking.java}):} A classe \texttt{DadosPartida} encapsula todos os dados necessários para a reconstituição fiel de um jogo em andamento: identificador do slot, dados do jogador (vidas, saldo de conchas, pontuação e onda atual), data/hora de gravação e a lista estruturada de defensores no tabuleiro (armazenando tipo de espécie, coordenadas de linha/coluna e nível de evolução através de \texttt{extrairTorresDoMapa} e \texttt{restaurarTorresNoMapa}). Já \texttt{RegistroRanking} encapsula nome, pontuação, wave alcançada e data da partida.
+    \item \textbf{Serviço de Save Game (\texttt{GerenciadorSaveGame.java}):} Provê o ciclo completo de persistência das partidas em \path{data/saves.txt}. Possui rotinas defensivas para criação de diretórios, validação de nomes de slot, detecção de colisões de nome, sincronização com \texttt{flush()} e parsing tolerante a linhas defeituosas.
+    \item \textbf{Aprimoramento do Ranking (\texttt{GerenciadorRanking.java}):} O motor de ranking foi refinado com leitura linha por linha resistente a corrupções locais de arquivo, ordenação automática decrescente por score e sanitização de strings, garantindo persistência consistente mesmo em encerramentos abruptos de partida.
+    \item \textbf{Interface Gráfica de Saves (\texttt{TelaSaveGame.java}):} Tela temática em pixel art integrada ao menu principal via botão \textbf{Carregar Jogo}. Permite a seleção visual de slots salvos, exibição detalhada de parâmetros da partida e operações de carregamento imediato ou exclusão com janelas modais de confirmação.
+\end{itemize}
+\section{Modelagem do Sistema (Diagramas)}
+
+A modelagem estrutural do projeto foi elaborada utilizando diagramas UML para orientar a divisão de responsabilidades entre as classes e evidenciar a aplicação dos pilares de Orientação a Objetos antes e durante a implementação.
+
+A Figura~\ref{fig:diagrama} apresenta o \textbf{Diagrama de Classes do Subsistema de Combate}, estruturado a partir da superclasse abstrata \texttt{Entidade} (que centraliza coordenadas espaciais e estado ativo), da qual derivam por herança as classes abstratas \texttt{TorreTartaruga} e \texttt{InimigoLixo}, além da entidade \texttt{Projetil}. O diagrama evidencia:
+\begin{itemize}
+    \item \textbf{Hierarquias de Herança:} Especialização de \texttt{TorreTartaruga} nas três espécies defensoras (\texttt{TartarugaVerde}, \texttt{TartarugaDeCouro} e \texttt{TartarugaDePente}) e de \texttt{InimigoLixo} nos três tipos de resíduos poluentes, sobrescrevendo os métodos \texttt{atacar()} e \texttt{atualizar()};
+    \item \textbf{Composição e Associação:} Relação de agregação/composição entre \texttt{TorreTartaruga} e \texttt{Projetil} (\texttt{0..*}), bem como a referência direta de alvo entre o disparo e \texttt{InimigoLixo}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{diagrama.png}
+    \caption{Diagrama de Classes do Subsistema de Combate.}
+    \label{fig:diagrama}
+\end{figure}
 \section{Funcionalidades Implementadas (5 CRUDs Completos)}
-\textit{\textbf{O que colocar:} Detalhar as operações de \textbf{Create, Read, Update e Delete} das 5 funcionalidades principais:}
-\begin{enumerate}
-    \item \textbf{Gerenciamento de Ranking e Recordes} (\texttt{GerenciadorRanking} / \texttt{RegistroRanking})
-    \item \textbf{Gerenciamento de Torres no Tabuleiro} (\texttt{LojaService} / \texttt{Mapa})
-    \item \textbf{Gerenciamento de Jogador e Perfis} (\texttt{Jogador})
-    \item \textbf{Gerenciamento de Ondas de Resíduos} (\texttt{WaveService} / \texttt{Onda})
-    \item \textbf{Gerenciamento de Partidas Salvas} (\texttt{GerenciadorPersistencia} / \texttt{DadosPartida})
-\end{enumerate}
+
+O sistema foi concebido para atender rigorosamente aos requisitos do projeto prático através da implementação de 5 subsistemas com ciclo de vida completo de operações \textbf{CRUD} (\textit{Create, Read, Update, Delete}), combinando lógica de domínio, persistência em arquivos de texto e telas de interação com o usuário:
+
+\subsection{CRUD 1: Gerenciamento de Ranking e Recordes}
+Implementado pelas classes \texttt{GerenciadorRanking.java} e \texttt{RegistroRanking.java}, com persistência no arquivo texto delimitado \path{data/ranking.txt}:
+\begin{itemize}
+    \item \textbf{Cálculo de Pontuação e Gatilho:} Durante a partida, cada inimigo destruído pelas tartarugas incrementa o score do jogador de acordo com o tipo de resíduo. Ao final da partida (seja por vitória na Wave 4, derrota ou encerramento manual), a \texttt{TelaJogo} aciona \texttt{registrarRanking()} de forma atômica (controlada pela flag booleana \texttt{rankingRegistrado}), impedindo registros duplicados.
+    \item \textbf{Create (Gravação):} O método \texttt{salvarPartida(nome, score, wave)} instancia um novo \texttt{RegistroRanking} com carimbo de data/hora atual (\texttt{LocalDateTime}) e persiste a linha no formato padronizado:
+    \begin{quote}
+    \texttt{<Nome>;<Score>;<WaveAlcancada>;<dd/MM/yyyy HH:mm:ss>}
+    \end{quote}
+    A escrita utiliza \texttt{BufferedWriter} e \texttt{FileWriter(..., true)} em modo \textit{append}, com invocação explícita de \texttt{flush()} para assegurar que os dados sejam imediatamente descarregados no disco físico.
+    \item \textbf{Read (Consulta e Resiliência):} O método \texttt{carregarDoArquivo()} lê o arquivo linha por linha. Caso alguma linha apresente formato inválido ou corrompido, o sistema captura a exceção pontualmente e descarta apenas aquela linha, prosseguindo na leitura das demais. Os registros válidos são ordenados automaticamente em ordem decrescente de pontuação via \texttt{Collections.sort} com comparador customizado (\texttt{Integer.compare(r2.getScore(), r1.getScore())}). O método \texttt{getTopRegistros(10)} retorna o Top 10 para exibição na \texttt{TelaHistorico}, enquanto \texttt{buscarRegistro(nome)} localiza pontuações por jogador.
+    \item \textbf{Update (Atualização de Recorde):} O método \texttt{atualizarRegistro(nome, novoScore, novaWave)} busca o registro existente pelo nome do jogador. Caso a nova pontuação seja superior, os atributos de score e wave são atualizados, reordenando a lista e reescrevendo o arquivo \path{data/ranking.txt}.
+    \item \textbf{Delete (Exclusão e Limpeza):} O método \texttt{removerRegistro(nome)} remove individualmente a entrada de um jogador e regrava o arquivo. Na interface gráfica (\texttt{TelaHistorico}), o botão \textbf{Limpar Histórico} invoca \texttt{limparHistorico()}, que esvazia a coleção em memória e recria o arquivo de ranking vazio com confirmação prévia via diálogo modal.
+\end{itemize}
+
+\subsection{CRUD 2: Gerenciamento de Torres no Tabuleiro}
+Implementado pela interação entre \texttt{TorreTartaruga.java} (e suas subclasses \texttt{TartarugaVerde}, \texttt{TartarugaDeCouro}, \texttt{TartarugaDePente}), \texttt{Mapa.java}, \texttt{Celula.java} e os ouvintes de mouse da \texttt{TelaJogo.java}:
+\begin{itemize}
+    \item \textbf{Estrutura Espacial:} O tabuleiro possui grade matricial de $10 \times 14$ células de 64 pixels. Apenas as 17 células demarcadas na areia como \texttt{TipoCelula.LIVRE} podem receber torres defensoras; o leito do rio (\texttt{CAMINHO}) e o cenário inacessível (\texttt{BLOQUEADA}) rejeitam alocações com lançamento de \texttt{PosicaoInvalidaException}.
+    \item \textbf{Create (Compra e Posicionamento):} Ao clicar em uma célula livre, abre-se o modal temático de compra exibindo as opções:
+    \begin{itemize}
+        \item \textit{Tartaruga Verde:} Custo de 50 conchas (balanceada: dano 15, alcance 2, velocidade 2);
+        \item \textit{Tartaruga de Pente:} Custo de 100 conchas (especialista em cadência: dano 20, alcance 2, velocidade 3);
+        \item \textit{Tartaruga de Couro:} Custo de 200 conchas (ataque pesado de alto impacto e longo alcance: dano 60, alcance 4, velocidade 1).
+    \end{itemize}
+    Confirmada a compra e havendo saldo de conchas suficiente em \texttt{Jogador}, a torre é instanciada, adicionada à célula (\texttt{celula.setTorre(torre)}), o tipo da célula passa a \texttt{OCUPADA}, sua orientação visual inicial é configurada para o sul (\texttt{"south"}) e as conchas correspondentes são debitadas do jogador.
+    \item \textbf{Read (Inspeção de Status):} O clique em uma célula ocupada abre o modal de inspeção e aprimoramento, detalhando o nível atual (1 a 3), dano de combate, alcance em blocos, cadência de disparos e o valor estimado de revenda daquela unidade.
+    \item \textbf{Update (Evolução / Upgrade):} O método \texttt{processarUpgrade(celula)} valida o nível máximo (\texttt{NIVEL\_MAXIMO = 3}) e o saldo de conchas. A cada upgrade (custo de 30, 60 ou 120 conchas conforme a espécie), o método polimórfico \texttt{evoluir()} eleva o dano base e parâmetros de velocidade/alcance da espécie, incrementando o nível através do método encapsulado \texttt{incrementarNivel()}.
+    \item \textbf{Delete (Venda e Desalocação):} Caso o jogador opte por vender a torre, o método \texttt{processarVenda(celula)} desvincula a torre da célula (\texttt{celula.removerTorre()}), altera o estado da célula de volta para \texttt{LIVRE}, remove seu mapeamento de direção e reembolsa imediatamente ao jogador 70\% de todo o investimento acumulado naquela unidade (custo de compra + custos de upgrades realizados), calculado por \texttt{torre.getValorVenda()}.
+\end{itemize}
+
+\subsection{CRUD 3: Gerenciamento de Jogador e Perfis}
+Implementado por \texttt{Jogador.java} e \texttt{GerenciadorJogador.java}, controlando tanto o estado volátil da partida em curso quanto o histórico persistente do perfil do usuário em \path{data/jogadores.txt}:
+\begin{itemize}
+    \item \textbf{Create (Criação de Perfil):} O método \texttt{criarPerfil(nome)} cadastra um novo jogador com valores padrão (15 vidas na praia, 150 conchas iniciais, score zero, Wave 1, zero vitórias/derrotas e título honorífico \textit{"Protetor da Praia"}), gravando o novo registro no arquivo de perfis com verificação estrita de duplicidade.
+    \item \textbf{Read (Consulta de Estatísticas):} Permite recuperar perfis cadastrados através de \texttt{buscarPerfil(nome)} ou obter a relação completa por \texttt{listarPerfis()}. Disponibiliza métricas históricas consolidadas como taxa de vitórias, total de conchas coletadas e ondas completadas.
+    \item \textbf{Update (Atualização de Estado e Conquistas):} Durante a partida, \texttt{Jogador} atualiza dinamicamente vida (\texttt{receberDano}, \texttt{restaurarVida}), saldo de conchas (\texttt{adicionarDinheiro}, \texttt{gastarDinheiro}), score e avanço de ondas (\texttt{avancarWave}, \texttt{setWaveAtual}). Ao fim da partida, \texttt{registrarResultadoPartida(nome, vitoria, conchas)} consolida vitórias, derrotas e saldo acumulado. Adicionalmente, o jogador pode alterar seu título honorífico através de \texttt{atualizarTitulo(nome, novoTitulo)}.
+    \item \textbf{Delete (Remoção de Perfil):} O método \texttt{removerPerfil(nome)} exclui os dados cadastrais e histórico do jogador do arquivo de persistência, e \texttt{limparTodosPerfis()} permite a reinicialização completa da base de perfis.
+\end{itemize}
+
+\subsection{CRUD 4: Gerenciamento de Ondas de Resíduos}
+Implementado por \texttt{GerenciadorOndas.java} e integrado à fila de \textit{spawn} e aos temporizadores da \texttt{TelaJogo.java}:
+\begin{itemize}
+    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarOnda(numeroWave, posX, posY)} cria listas encadeadas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves. A composição distribui garrafas PET (\texttt{LixoGarrafa} - rápidas e frágeis), sacolas plásticas (\texttt{LixoPlastico} - velocidade média, resistência padrão e alto dano à praia) e redes de pesca fantasmas (\texttt{LixoRede} - movimento contínuo e blindagem alta).
+    \item \textbf{Read (Monitoramento da Onda):} A interface consulta o estado da onda ativa em tempo real através de \texttt{getWaveAtual()}, número de resíduos restantes na fila de surgimento (\texttt{filaSpawn.size()}) e contagem de resíduos ativos em combate (\texttt{inimigosAtivos.size()}). O HUD superior reflete o indicador \texttt{Wave: X / 4}.
+    \item \textbf{Update (Reinício e Recuperação de Wave):} Em caso de derrota na onda ou falha de estratégia, o método \texttt{reiniciarOndaAtual(inimigosAtivos, posX, posY)} limpa a lista de resíduos em campo, reseta seus pontos de vida, reinicia o percurso a partir do ponto de entrada do rio e restaura a vida da praia ao valor registrado no início daquela onda específica (\texttt{vidaAntesDaWave}), permitindo ao jogador tentar novamente com o mesmo saldo e torres posicionadas.
+    \item \textbf{Delete (Finalização e Limpeza):} Conforme cada resíduo tem seus pontos de vida zerados pelos ataques das tartarugas, ele é removido da lista ativa; ao final de todos os resíduos da onda sem que as vidas da praia se esgotem, a onda é concluída e liberada da memória, avançando para a onda seguinte até a tela final de vitória.
+\end{itemize}
+
+\subsection{CRUD 5: Gerenciamento de Partidas Salvas (Save Game)}
+Implementado por \texttt{DadosPartida.java}, \texttt{GerenciadorSaveGame.java} e com interfaces dedicadas em \texttt{TelaSaveGame.java} e \texttt{TelaJogo.java}, gravando o estado integral em \path{data/saves.txt}:
+\begin{itemize}
+    \item \textbf{Formato Estruturado de Persistência:} O arquivo armazena os dados em formato tabular delimitado por ponto e vírgula, serializando as defesas através de uma sub-lista compacta de tokens:
+    \begin{quote}
+    \small
+    \texttt{<Slot>;<NomeJogador>;<Vida>;<Dinheiro>;<Score>;<Wave>;<dd/MM/yyyy HH:mm:ss>;<Torres>}
+    \end{quote}
+    Onde \texttt{<Torres>} codifica cada defensor na forma \texttt{especie:linha:coluna:nivelUpgrade|...} (exemplo: \texttt{VERDE:4:2:1|COURO:6:8:2}).
+    \item \textbf{Create (Salvar Partida em Andamento):} Durante o combate, o jogador clica no botão \textbf{Salvar Jogo} na barra superior do jogo. O temporizador da partida é pausado (\texttt{pausarJogo()}) e abre-se o modal gráfico solicitando o nome do slot de save. Confirmado o nome, o método \texttt{DadosPartida.extrairTorresDoMapa(mapa)} varre as células matriciais e cataloga espécie, coordenadas e nível de upgrade de cada tartaruga. Em seguida, \texttt{GerenciadorSaveGame.salvarPartida(dados)} grava o registro no disco e emite mensagem temática de confirmação.
+    \item \textbf{Read (Listagem e Carregamento Fiel):} No menu principal (\texttt{TelaPrincipal}), o botão \textbf{Carregar Jogo} abre a \texttt{TelaSaveGame}. O método \texttt{listarPartidas()} processa o arquivo e renderiza cartões visuais para cada slot com nome, data de criação, wave e pontuação. Ao selecionar um slot e clicar em \textbf{Carregar}:
+    \begin{enumerate}
+        \item O jogador é reconstituído com seus atributos exatos (\texttt{Jogador.restaurarVida}, saldo de conchas, pontuação e wave);
+        \item O tabuleiro é reinicializado e as torres salvas são reinstanciadas e posicionadas exatamente em suas coordenadas e níveis de evolução originais (\texttt{DadosPartida.restaurarTorresNoMapa});
+        \item Todas as tartarugas têm sua orientação direcional apontada para o sul (\texttt{"south"});
+        \item A nova janela da \texttt{TelaJogo} é aberta pronta para a retomada do combate.
+    \end{enumerate}
+    \item \textbf{Update (Sobrescrita e Atualização de Progresso):} Caso o jogador informe um nome de slot já existente, o método \texttt{existePartida(slot)} detecta a colisão e dispara uma janela modal de confirmação (\texttt{mostrarConfirmacaoSave}): \textit{"Já existe um save no slot X. Deseja sobrescrever?"}. Aceita a confirmação, o registro anterior é substituído preservando o identificador do slot e renovando todo o estado do jogo. O serviço também dispõe de \texttt{atualizarProgresso(slot, novaVida, novoDinheiro, novoScore, novaWave)} para atualizações programáticas.
+    \item \textbf{Delete (Exclusão Seletiva e Limpeza Total):} Na \texttt{TelaSaveGame}, o jogador pode selecionar qualquer slot e clicar em \textbf{Excluir Save}. O sistema exibe um diálogo modal de confirmação e, com o aval do usuário, aciona \texttt{excluirPartida(slot)}, que regrava o arquivo preservando os demais saves intactos. O método \texttt{excluirTodasPartidas()} oferece a limpeza integral do arquivo quando solicitada.
+\end{itemize}
 
 \subsection{Subsistema de Combate, Detecção de Alcance e Resolução de Dano}
 
@@ -186,14 +381,22 @@ Ao concluir todas as 4 ondas com vidas restantes (vitória) ou ter a praia total
     \label{fig:tela_historico}
 \end{figure}
 
+\subsection{Gerenciamento de Saves e Continuação de Partidas (\texttt{TelaSaveGame})}
+A interface de Save Game foi concebida para permitir total comodidade e continuidade aos jogadores, operando em dois pontos de integração:
+\begin{itemize}
+    \item \textbf{Carregamento via Menu Principal (\texttt{TelaPrincipal}):} Um botão dedicado \textbf{Carregar Jogo} no menu inicial abre a janela \texttt{TelaSaveGame}, na qual o usuário pode visualizar todos os slots salvos com data/hora, wave e pontuação, carregando a partida instantaneamente ou excluindo slots antigos.
+    \item \textbf{Salvamento durante a Partida (\texttt{TelaJogo}):} No cabeçalho da partida (HUD), o botão \textbf{Salvar Jogo} permite pausar o combate e abrir um modal temático onde o jogador digita o nome do slot desejado. Caso o slot já exista, o sistema solicita confirmação antes de sobrescrever.
+\end{itemize}
+
 \section{Relatório de Testes Automatizados (JUnit)}
 
-Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram implementados 15 testes unitários em JUnit 5 nas classes \texttt{GerenciadorCombateTest} (8 testes) e \texttt{CollisionServiceTest} (7 testes), executados via \texttt{Runner.java}.
+Para validar os subsistemas do jogo, foram implementadas baterias completas de testes unitários automatizados em JUnit 5, totalizando dezenas de testes executados de forma centralizada pela classe \texttt{Runner.java}.
 
+\subsection{Testes de Combate e Colisão}
 \begin{itemize}
     \item \textbf{Partes testadas:} Métodos de cálculo de alcance (\texttt{inimigosNoAlcance}, \texttt{calcularDistancia}, \texttt{estaNoAlcance}), seleção de alvo (\texttt{inimigoMaisAvancado}, \texttt{encontrarPrimeiroAlvoNoAlcance}), resolução de ataques (\texttt{processarCombate}, \texttt{verificarColisoesEAtaques}) e limpeza de turno (\texttt{processarLimpezaEResolucao}).
     \item \textbf{Cenários considerados:} Alvos no limite e fora do alcance Manhattan/Euclidiano; desempate em rio em zigue-zague; múltiplos ataques por velocidade; troca de alvo quando o primeiro morre no meio do turno; dano simultâneo na mesma célula; geração de \texttt{RegistroAtaque}; crédito de conchas e dano na praia no mapa oficial $10 \times 14$.
-    \item \textbf{Resultados esperados e obtidos:} Esperava-se que todas as regras de balística, cadência, pontuação e penalidade da praia operassem sem falhas de contorno. Todos os 15 testes do módulo (somados aos demais testes do projeto, totalizando 41 testes) passaram com 100\% de sucesso.
+    \item \textbf{Resultados obtidos:} Todos os testes de balística, cadência, pontuação e penalidade da praia operam conforme os requisitos do projeto.
 \end{itemize}
 
 \begin{table}[h]
@@ -223,5 +426,48 @@ Para validar o subsistema de combate e colisão (Seção 3.6 do Edital), foram i
 \bottomrule
 \end{tabularx}
 \end{table}
+
+\subsection{Testes do Módulo de Persistência e Save Game (\texttt{GerenciadorSaveGameTest})}
+Para garantir a integridade dos dados salvos e a confiabilidade do sistema de persistência, foram desenvolvidos 11 testes unitários com cobertura completa das regras de negócio do CRUD:
+
+\begin{table}[h]
+\centering
+\small
+\caption{Resumo dos Casos de Teste Unitários do Módulo de Save Game}
+\label{tab:testes_savegame}
+\begin{tabularx}{\textwidth}{l l X c}
+\toprule
+\textbf{Classe de Teste} & \textbf{Método Testado} & \textbf{Cenário Validado} & \textbf{Status} \\
+\midrule
+\texttt{GerenciadorSaveGameTest} & \texttt{testSalvarECarregarPartidaComRestauracao} & Salva partida completa e valida recuperação de todos os atributos. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarPartidaExistente} & Atualiza vidas, conchas e wave em slot existente sem duplicações. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testCarregarPartidaInexistenteRetornaNull} & Trata busca de slot inexistente retornando \texttt{null} de forma segura. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testListarMultiplasPartidasSalvas} & Grava múltiplos saves e valida a listagem completa preservando ordem. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarProgressoDireto} & Atualiza diretamente o progresso em slot cadastrado. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testAtualizarPartidaInexistenteFalha} & Rejeita atualização de progresso para slots não cadastrados. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testSalvarERestaurarPartidaComTorresNoMapa} & Serializa e reconstrói torres no mapa com espécie, nível e coordenadas. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testValidacaoSlotNuloOuVazio} & Lança \texttt{IllegalArgumentException} para nomes de slot inválidos. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testConversaoLinhaArquivoFormatoValidoEInvalido} & Garante tolerância e recuperação perante linhas corrompidas no arquivo. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testExcluirPartida} & Exclui um slot específico mantendo intactos os demais registros. & OK \\
+\texttt{GerenciadorSaveGameTest} & \texttt{testExcluirTodasPartidas} & Limpa e reinicializa integralmente o arquivo de persistência. & OK \\
+\bottomrule
+\end{tabularx}
+\end{table}
+
+\subsection{Demais Suítes de Testes Automatizados}
+\begin{itemize}
+    \item \textbf{Gerenciamento de Ranking (\texttt{GerenciadorRankingTest} - 5 testes):} valida ordenação automática decrescente por pontuação, busca por nome, atualização de registros existentes, exclusão e tratamento de nomes inválidos.
+    \item \textbf{Jogador (\texttt{JogadorTest} - 8 testes):} valida valores padrão, inicialização customizada com score/wave, dano, crédito/gasto de moedas e avanço de ondas.
+    \item \textbf{Gerenciamento de Torres (\texttt{TorreTartarugaTest}):} valida o ciclo completo de compra e posicionamento em slot livre, leitura de atributos, evolução até o nível máximo (3) e venda com reembolso de 70\%.
+    \item \textbf{Mapa e Tabuleiro (\texttt{MapaTest}):} valida a inicialização da grade padrão ($10 \times 14$), o posicionamento e remoção de torres em slots fixos e o bloqueio de células de caminho com \texttt{PosicaoInvalidaException}.
+\end{itemize}
+
+\section{Considerações Finais e Decisões de Projeto}
+O desenvolvimento do projeto consolidou a aplicação prática dos pilares da Orientação a Objetos através de uma arquitetura modular, manutenível e extensível. Dentre as principais decisões técnicas destacam-se:
+\begin{itemize}
+    \item A estrita separação entre a camada de domínio (\texttt{model}), a camada de serviços e regras (\texttt{service}) e a interface com o usuário em Swing (\texttt{ui}), permitindo que o motor de persistência e combate opere de forma desacoplada da renderização gráfica;
+    \item A persistência em arquivos de texto delimitados (\path{data/saves.txt} e \path{data/ranking.txt}) com rotinas de parsing defensivo, tolerância a falhas e sanitização de dados;
+    \item A implementação dos CRUDs completos de Save Game, Ranking, Torres, Jogador e Ondas, permitindo jogabilidade fluida, acompanhamento de recordes e salvamento do progresso a qualquer momento.
+\end{itemize}
 
 \end{document}

@@ -2,8 +2,8 @@ package br.ufv.ccf313.projeto.model.tartaruga;
 
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 
-// Tartaruga de Pente: custo medio, ataque rapido, foco em velocidade/cadencia
-// Nivel 1 (base): Custo 100, Dano 20, Alcance 2, Velocidade 3
+// Tartaruga de Pente: custo medio, ataque rapido, foco em velocidade
+// Nivel 1: Custo 100, Dano 20, Alcance 2, Velocidade 3
 // Nivel 2:        +1 velocidade, +5 dano
 // Nivel 3:        +1 velocidade, +1 alcance
 public class TartarugaDePente extends TorreTartaruga {

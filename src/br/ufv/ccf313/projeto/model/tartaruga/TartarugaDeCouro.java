@@ -3,7 +3,7 @@ package br.ufv.ccf313.projeto.model.tartaruga;
 import br.ufv.ccf313.projeto.model.inimigo.InimigoLixo;
 
 // Tartaruga de Couro: alto custo, dano massivo, longo alcance, ataque lento
-// Nivel 1 (base): Custo 200, Dano 60, Alcance 4, Velocidade 1
+// Nivel 1: Custo 200, Dano 60, Alcance 4, Velocidade 1
 // Nivel 2:        +30 dano
 // Nivel 3:        +30 dano, +1 alcance
 public class TartarugaDeCouro extends TorreTartaruga {

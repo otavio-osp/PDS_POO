@@ -31,7 +31,7 @@
 \vspace{3.5cm}
 {\Large\bfseries Trabalho Prático - POO\par}
 \vspace{0.4cm}
-{\large\bfseries Tartarugas vs. Lixo Marinho\par}
+{\large\bfseries Turtle Defence\par}
 \vspace{0.2cm}
 {\normalsize Relatório Técnico - Primeira Entrega Parcial\par}
 \vspace{0.4cm}
@@ -55,7 +55,7 @@ Florestal - MG\\[5pt]
 
 \clearpage
 \section*{1. Proposta do Jogo}
-O projeto \textit{Tartarugas vs. Lixo Marinho} constitui um jogo eletrônico do gênero \textit{Tower Defense} bidimensional desenvolvido na linguagem Java para a disciplina CCF313 -- Programação Orientada a Objetos da Universidade Federal de Viçosa (UFV), \textit{Campus} Florestal. A proposta combina conceitos centrais da orientação a objetos com uma temática de conscientização sobre o descarte inadequado de resíduos sólidos em ecossistemas costeiros, ambientando a dinâmica de defesa em uma praia onde espécies de tartarugas marinhas atuam como defensores para impedir o avanço de dejetos antrópicos em direção ao oceano.
+O projeto \textit{Turtle Defence} constitui um jogo eletrônico do gênero \textit{Tower Defense} bidimensional desenvolvido na linguagem Java para a disciplina CCF313 -- Programação Orientada a Objetos da Universidade Federal de Viçosa (UFV), \textit{Campus} Florestal. A proposta combina conceitos centrais da orientação a objetos com uma temática de conscientização sobre o descarte inadequado de resíduos sólidos em ecossistemas costeiros, ambientando a dinâmica de defesa em uma praia onde espécies de tartarugas marinhas atuam como defensores para impedir o avanço de dejetos antrópicos em direção ao oceano.
 
 \subsection*{Objetivo e Escopo}
 O objetivo da partida consiste em defender a costa litorânea ao longo de dez ondas consecutivas de resíduos que percorrem um trajeto pré-fixado. O jogador inicia a partida com 100 conchas (unidade monetária do jogo) e 20 pontos de integridade da praia. A cada dejeto neutralizado pelo ataque das tartarugas, conchas e pontos para o ranking são concedidos ao jogador. Caso a integridade da praia seja reduzida a zero pelo avanço dos resíduos, a partida encerra-se em derrota; a sobrevivência ao término da última onda caracteriza a vitória do jogador.
@@ -548,7 +548,7 @@ Em conformidade com a seção de testes da disciplina, elaborou-se a suíte de t
 \clearpage
 \section*{9. Conclusão e Trabalhos Futuros}
 \subsection*{Considerações da Primeira Etapa}
-A primeira etapa de desenvolvimento do projeto \textit{Tartarugas vs. Lixo Marinho} cumpriu com êxito os requisitos estruturais e de modelagem propostos. Estabeleceu-se uma arquitetura sólida orientada a objetos, comprovada pela implementação das classes basilares de combate (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{InimigoLixo}), especializações concretas de defensores (\texttt{TartarugaDeCouro} e \texttt{TartarugaDePente}) e a entidade balística \texttt{Projetil}.
+A primeira etapa de desenvolvimento do projeto \textit{Turtle Defence} cumpriu com êxito os requisitos estruturais e de modelagem propostos. Estabeleceu-se uma arquitetura sólida orientada a objetos, comprovada pela implementação das classes basilares de combate (\texttt{Entidade}, \texttt{TorreTartaruga}, \texttt{InimigoLixo}), especializações concretas de defensores (\texttt{TartarugaDeCouro} e \texttt{TartarugaDePente}) e a entidade balística \texttt{Projetil}.
 
 Adicionalmente, consolidou-se o subsistema de pontuação e ranking em memória com suporte a ordenação automática baseada na interface \texttt{Comparable}, validada por suíte de testes unitários automatizados com o \textit{framework} JUnit. A modelagem em diagramas de classes proporcionou uma visão arquitetural abrangente e garantiu o desacoplamento entre os elementos de combate, a camada de regras da partida e as estruturas de persistência e visualização.
 

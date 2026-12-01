@@ -8,9 +8,10 @@ import br.ufv.ccf313.projeto.model.inimigo.LixoPlastico;
 import br.ufv.ccf313.projeto.model.inimigo.LixoRede;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Queue;
 
 /**
- * controla as 4 ondas de lixo, dificuldade e reinicio da onda atual
+ * Controla as 4 ondas de lixo, dificuldade gradual e reinicio da onda atual
  *
  * @author Helena Santos Perez
  */
@@ -31,7 +32,7 @@ public class GerenciadorOndas {
         this.waveAtual++;
     }
 
-    // gera os lixos da wave atual com dificuldade escalonada (create)
+    // gera os lixos da wave atual com progressao gradual de quantidade e resistencia (create)
     public List<InimigoLixo> gerarInimigos(int posInicialX, int posInicialY)
             throws WaveInvalidaException, PosicaoInvalidaException {
         if (waveAtual < 1 || waveAtual > TOTAL_WAVES) {
@@ -42,26 +43,30 @@ public class GerenciadorOndas {
         }
 
         List<InimigoLixo> inimigos = new ArrayList<>();
-        // wave 1: 10 | wave 2: 14 | wave 3: 18 | wave 4: 22 lixos
-        int quantidade = 6 + (waveAtual * 4);
+        // Progressao gradual: wave 1: 16 | wave 2: 28 | wave 3: 40 | wave 4: 52 lixos
+        int quantidade = 4 + (waveAtual * 12);
 
         for (int i = 0; i < quantidade; i++) {
             if (waveAtual == 1) {
-                if (i % 3 == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
+                // Wave 1 (aquecimento): maioria plastico, algumas garrafas e poucas redes
+                if (i % 6 == 5) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                else if (i % 3 == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
                 else inimigos.add(new LixoPlastico(posInicialX, posInicialY));
             } else if (waveAtual == 2) {
+                // Wave 2 (intermediaria): equilibrio entre plastico, garrafa e rede
                 int tipo = i % 4;
-                if (tipo == 0) inimigos.add(new LixoPlastico(posInicialX, posInicialY));
+                if (tipo == 0) inimigos.add(new LixoRede(posInicialX, posInicialY));
                 else if (tipo == 1 || tipo == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
-                else inimigos.add(new LixoRede(posInicialX, posInicialY));
+                else inimigos.add(new LixoPlastico(posInicialX, posInicialY));
             } else if (waveAtual == 3) {
-                int tipo = i % 3;
-                if (tipo == 0) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
-                else if (tipo == 1) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                // Wave 3 (dificil): metade redes, resto garrafas e poucos plasticos
+                int tipo = i % 4;
+                if (tipo == 0 || tipo == 1) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                else if (tipo == 2) inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
                 else inimigos.add(new LixoPlastico(posInicialX, posInicialY));
             } else {
-                // onda 4 (final): mais redes e garrafas resistentes
-                if (i % 2 == 0) inimigos.add(new LixoRede(posInicialX, posInicialY));
+                // Wave 4 (final): horda pesada de redes e garrafas resistentes
+                if (i % 3 != 0) inimigos.add(new LixoRede(posInicialX, posInicialY));
                 else inimigos.add(new LixoGarrafa(posInicialX, posInicialY));
             }
         }
@@ -70,21 +75,36 @@ public class GerenciadorOndas {
         return inimigos;
     }
 
-    // aumenta vida e velocidade conforme a wave sobe
+    // aumenta vida e velocidade de forma gradual conforme a wave sobe
     private void aplicarBustDeWave(List<InimigoLixo> inimigos) {
-        int bonusVida = (waveAtual - 1) * 25;
-        int bonusVelocidade = (waveAtual >= 2) ? 1 : 0;
+        int bonusVida = (waveAtual - 1) * 267;       // +0, +60, +120, +180 de vida
+        int bonusVelocidade = (waveAtual - 1);      // +0, +1, +2, +3 de velocidade
         for (InimigoLixo inimigo : inimigos) {
             inimigo.aplicarBustDeWave(bonusVida, bonusVelocidade);
         }
     }
 
-    // apaga a tentativa perdida da onda atual e recria so ela, sem voltar pro comeco (delete)
-    public List<InimigoLixo> reiniciarOndaAtual(List<InimigoLixo> inimigosAtivos, int posInicialX, int posInicialY)
-            throws WaveInvalidaException, PosicaoInvalidaException {
+    // exclui todos os lixos da tentativa atual (delete)
+    public void excluirWaveAtual(List<InimigoLixo> inimigosAtivos, Queue<InimigoLixo> filaSpawn) {
         if (inimigosAtivos != null) {
             inimigosAtivos.clear();
         }
+        if (filaSpawn != null) {
+            filaSpawn.clear();
+        }
+    }
+
+    // apaga a tentativa perdida da onda atual e recria so ela, sem voltar pro comeco (delete + create)
+    public List<InimigoLixo> reiniciarOndaAtual(List<InimigoLixo> inimigosAtivos, int posInicialX, int posInicialY)
+            throws WaveInvalidaException, PosicaoInvalidaException {
+        excluirWaveAtual(inimigosAtivos, null);
+        return gerarInimigos(posInicialX, posInicialY);
+    }
+
+    // sobrecarga que limpa tambem a fila de spawn antes de recriar a wave atual
+    public List<InimigoLixo> reiniciarOndaAtual(List<InimigoLixo> inimigosAtivos, Queue<InimigoLixo> filaSpawn,
+            int posInicialX, int posInicialY) throws WaveInvalidaException, PosicaoInvalidaException {
+        excluirWaveAtual(inimigosAtivos, filaSpawn);
         return gerarInimigos(posInicialX, posInicialY);
     }
 
@@ -103,4 +123,11 @@ public class GerenciadorOndas {
 
     public int getWaveAtual() { return waveAtual; }
     public int getTotalWaves() { return TOTAL_WAVES; }
+
+    public void setWaveAtual(int waveAtual) throws WaveInvalidaException {
+        if (waveAtual < 1 || waveAtual > TOTAL_WAVES) {
+            throw new WaveInvalidaException("Wave invalida: " + waveAtual + ". Deve estar entre 1 e " + TOTAL_WAVES + ".");
+        }
+        this.waveAtual = waveAtual;
+    }
 }
