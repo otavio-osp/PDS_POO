@@ -22,6 +22,7 @@ import javax.swing.DefaultListCellRenderer;
 import javax.swing.DefaultListModel;
 import javax.swing.ImageIcon;
 import javax.swing.JButton;
+import javax.swing.JDialog;
 import javax.swing.JFrame;
 import javax.swing.JLabel;
 import javax.swing.JList;
@@ -188,27 +189,103 @@ public class TelaSaveGame extends JFrame {
             return;
         }
 
-        int confirmacao = JOptionPane.showConfirmDialog(this,
-                "Deseja realmente excluir a partida salva no slot '" + selecionado.getNomeSlot() + "'?",
-                "Confirmar Exclusao",
-                JOptionPane.YES_NO_OPTION,
-                JOptionPane.WARNING_MESSAGE);
-
-        if (confirmacao == JOptionPane.YES_OPTION) {
-            boolean excluido = gerenciadorSaveGame.excluirPartida(selecionado.getNomeSlot());
-            if (excluido) {
-                JOptionPane.showMessageDialog(this,
-                        "Partida excluida com sucesso!",
-                        "Save Excluido",
-                        JOptionPane.INFORMATION_MESSAGE);
-                atualizarListaSaves();
-            } else {
-                JOptionPane.showMessageDialog(this,
-                        "Nao foi possivel excluir o save selecionado.",
-                        "Erro",
-                        JOptionPane.ERROR_MESSAGE);
+        Image imgRemover = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_remover_slot.png");
+        if (imgRemover == null) {
+            int confirmacao = JOptionPane.showConfirmDialog(this,
+                    "Deseja realmente excluir a partida salva no slot '" + selecionado.getNomeSlot() + "'?",
+                    "Confirmar Exclusao",
+                    JOptionPane.YES_NO_OPTION,
+                    JOptionPane.WARNING_MESSAGE);
+            if (confirmacao == JOptionPane.YES_OPTION) {
+                confirmarExclusaoSlot(selecionado);
             }
+            return;
         }
+
+        JDialog dialogo = criarDialogoImagem(imgRemover, 578, 432);
+        JPanel painelModal = (JPanel) dialogo.getContentPane();
+
+        // Botao SIM na janela 578x432
+        JButton btnSim = criarBotaoInvisivel(138, 254, 126, 50);
+        btnSim.addActionListener(ev -> {
+            dialogo.dispose();
+            confirmarExclusaoSlot(selecionado);
+        });
+
+        // Botao NAO na janela 578x432
+        JButton btnNao = criarBotaoInvisivel(315, 254, 126, 50);
+        btnNao.addActionListener(ev -> dialogo.dispose());
+
+        painelModal.add(btnSim);
+        painelModal.add(btnNao);
+
+        dialogo.setVisible(true);
+    }
+
+    private void confirmarExclusaoSlot(DadosPartida selecionado) {
+        boolean excluido = gerenciadorSaveGame.excluirPartida(selecionado.getNomeSlot());
+        if (excluido) {
+            atualizarListaSaves();
+            mostrarModalExclusaoSucesso();
+        } else {
+            JOptionPane.showMessageDialog(this,
+                    "Nao foi possivel excluir o save selecionado.",
+                    "Erro",
+                    JOptionPane.ERROR_MESSAGE);
+        }
+    }
+
+    private void mostrarModalExclusaoSucesso() {
+        Image imgSucesso = carregarImagem("/br/ufv/ccf313/projeto/resource/imagens/telas_auxiliares/tela_confirmacao_exclusao.png");
+        if (imgSucesso == null) {
+            JOptionPane.showMessageDialog(this,
+                    "Partida excluida com sucesso!",
+                    "Save Excluido",
+                    JOptionPane.INFORMATION_MESSAGE);
+            return;
+        }
+
+        JDialog dialogo = criarDialogoImagem(imgSucesso, 578, 432);
+        JPanel painelModal = (JPanel) dialogo.getContentPane();
+
+        // Botao OK na janela 578x432
+        JButton btnOk = criarBotaoInvisivel(224, 254, 130, 50);
+        btnOk.addActionListener(ev -> dialogo.dispose());
+        painelModal.add(btnOk);
+
+        dialogo.setVisible(true);
+    }
+
+    private JDialog criarDialogoImagem(Image img, int largura, int altura) {
+        JDialog dialogo = new JDialog(this, true);
+        dialogo.setUndecorated(true);
+        dialogo.setBackground(new Color(0, 0, 0, 0));
+
+        JPanel painelModal = new JPanel() {
+            @Override
+            protected void paintComponent(Graphics g) {
+                super.paintComponent(g);
+                g.drawImage(img, 0, 0, getWidth(), getHeight(), this);
+            }
+        };
+        painelModal.setOpaque(false);
+        painelModal.setLayout(null);
+
+        dialogo.setContentPane(painelModal);
+        dialogo.setSize(largura, altura);
+        dialogo.setLocationRelativeTo(this);
+        return dialogo;
+    }
+
+    private JButton criarBotaoInvisivel(int x, int y, int largura, int altura) {
+        JButton btn = new JButton();
+        btn.setBounds(x, y, largura, altura);
+        btn.setOpaque(false);
+        btn.setContentAreaFilled(false);
+        btn.setBorderPainted(false);
+        btn.setFocusPainted(false);
+        btn.setCursor(new Cursor(Cursor.HAND_CURSOR));
+        return btn;
     }
 
     private JButton criarBotaoEstilizado(String texto, int x, int y, int largura, int altura,
