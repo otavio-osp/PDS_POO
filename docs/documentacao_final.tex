@@ -238,8 +238,21 @@ Este subsistema concentra os mecanismos de serialização em arquivos de texto, 
     \item \textbf{Interface Gráfica de Saves (\texttt{TelaSaveGame.java}):} Tela temática em pixel art integrada ao menu principal via botão \textbf{Carregar Jogo}. Permite a seleção visual de slots salvos, exibição detalhada de parâmetros da partida e operações de carregamento imediato ou exclusão com janelas modais de confirmação.
 \end{itemize}
 \section{Modelagem do Sistema (Diagramas)}
-\textit{\textbf{O que colocar:} Inserir e explicar brevemente os diagramas de Casos de Uso e de Classes do sistema.}
 
+A modelagem estrutural do projeto foi elaborada utilizando diagramas UML para orientar a divisão de responsabilidades entre as classes e evidenciar a aplicação dos pilares de Orientação a Objetos antes e durante a implementação.
+
+A Figura~\ref{fig:diagrama} apresenta o \textbf{Diagrama de Classes do Subsistema de Combate}, estruturado a partir da superclasse abstrata \texttt{Entidade} (que centraliza coordenadas espaciais e estado ativo), da qual derivam por herança as classes abstratas \texttt{TorreTartaruga} e \texttt{InimigoLixo}, além da entidade \texttt{Projetil}. O diagrama evidencia:
+\begin{itemize}
+    \item \textbf{Hierarquias de Herança:} Especialização de \texttt{TorreTartaruga} nas três espécies defensoras (\texttt{TartarugaVerde}, \texttt{TartarugaDeCouro} e \texttt{TartarugaDePente}) e de \texttt{InimigoLixo} nos três tipos de resíduos poluentes, sobrescrevendo os métodos \texttt{atacar()} e \texttt{atualizar()};
+    \item \textbf{Composição e Associação:} Relação de agregação/composição entre \texttt{TorreTartaruga} e \texttt{Projetil} (\texttt{0..*}), bem como a referência direta de alvo entre o disparo e \texttt{InimigoLixo}.
+\end{itemize}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.95\linewidth]{diagrama.png}
+    \caption{Diagrama de Classes do Subsistema de Combate.}
+    \label{fig:diagrama}
+\end{figure}
 \section{Funcionalidades Implementadas (5 CRUDs Completos)}
 
 O sistema foi concebido para atender rigorosamente aos requisitos do projeto prático através da implementação de 5 subsistemas com ciclo de vida completo de operações \textbf{CRUD} (\textit{Create, Read, Update, Delete}), combinando lógica de domínio, persistência em arquivos de texto e telas de interação com o usuário:
@@ -264,13 +277,13 @@ Implementado pela interação entre \texttt{TorreTartaruga.java} (e suas subclas
     \item \textbf{Estrutura Espacial:} O tabuleiro possui grade matricial de $10 \times 14$ células de 64 pixels. Apenas as 17 células demarcadas na areia como \texttt{TipoCelula.LIVRE} podem receber torres defensoras; o leito do rio (\texttt{CAMINHO}) e o cenário inacessível (\texttt{BLOQUEADA}) rejeitam alocações com lançamento de \texttt{PosicaoInvalidaException}.
     \item \textbf{Create (Compra e Posicionamento):} Ao clicar em uma célula livre, abre-se o modal temático de compra exibindo as opções:
     \begin{itemize}
-        \item \textit{Tartaruga Verde:} Custo de 100 conchas (balanceada: dano 15, alcance 2, velocidade 2);
-        \item \textit{Tartaruga de Pente:} Custo de 120 conchas (especialista em alcance e cadência: dano 10, alcance 3, velocidade 3);
-        \item \textit{Tartaruga de Couro:} Custo de 150 conchas (ataque pesado de alto impacto: dano 30, alcance 2, velocidade 1).
+        \item \textit{Tartaruga Verde:} Custo de 50 conchas (balanceada: dano 15, alcance 2, velocidade 2);
+        \item \textit{Tartaruga de Pente:} Custo de 100 conchas (especialista em cadência: dano 20, alcance 2, velocidade 3);
+        \item \textit{Tartaruga de Couro:} Custo de 200 conchas (ataque pesado de alto impacto e longo alcance: dano 60, alcance 4, velocidade 1).
     \end{itemize}
     Confirmada a compra e havendo saldo de conchas suficiente em \texttt{Jogador}, a torre é instanciada, adicionada à célula (\texttt{celula.setTorre(torre)}), o tipo da célula passa a \texttt{OCUPADA}, sua orientação visual inicial é configurada para o sul (\texttt{"south"}) e as conchas correspondentes são debitadas do jogador.
     \item \textbf{Read (Inspeção de Status):} O clique em uma célula ocupada abre o modal de inspeção e aprimoramento, detalhando o nível atual (1 a 3), dano de combate, alcance em blocos, cadência de disparos e o valor estimado de revenda daquela unidade.
-    \item \textbf{Update (Evolução / Upgrade):} O método \texttt{processarUpgrade(celula)} valida o nível máximo (\texttt{NIVEL\_MAXIMO = 3}) e o saldo de conchas. A cada upgrade (custo padrão de 30 conchas), o método polimórfico \texttt{evoluir()} eleva o dano base e parâmetros de velocidade/alcance da espécie, incrementando o nível através do método encapsulado \texttt{incrementarNivel()}.
+    \item \textbf{Update (Evolução / Upgrade):} O método \texttt{processarUpgrade(celula)} valida o nível máximo (\texttt{NIVEL\_MAXIMO = 3}) e o saldo de conchas. A cada upgrade (custo de 30, 60 ou 120 conchas conforme a espécie), o método polimórfico \texttt{evoluir()} eleva o dano base e parâmetros de velocidade/alcance da espécie, incrementando o nível através do método encapsulado \texttt{incrementarNivel()}.
     \item \textbf{Delete (Venda e Desalocação):} Caso o jogador opte por vender a torre, o método \texttt{processarVenda(celula)} desvincula a torre da célula (\texttt{celula.removerTorre()}), altera o estado da célula de volta para \texttt{LIVRE}, remove seu mapeamento de direção e reembolsa imediatamente ao jogador 70\% de todo o investimento acumulado naquela unidade (custo de compra + custos de upgrades realizados), calculado por \texttt{torre.getValorVenda()}.
 \end{itemize}
 
@@ -286,7 +299,7 @@ Implementado por \texttt{Jogador.java} e \texttt{GerenciadorJogador.java}, contr
 \subsection{CRUD 4: Gerenciamento de Ondas de Resíduos}
 Implementado por \texttt{GerenciadorOndas.java} e integrado à fila de \textit{spawn} e aos temporizadores da \texttt{TelaJogo.java}:
 \begin{itemize}
-    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarOnda(numeroWave, posX, posY)} cria listas encadeadas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves. A composição distribui sacolas plásticas (\texttt{LixoPlastico} - rápidas e frágeis), garrafas PET (\texttt{LixoGarrafa} - velocidade média e resistência padrão) e redes de pesca fantasmas (\texttt{LixoRede} - movimento contínuo e blindagem alta).
+    \item \textbf{Create (Geração de Novas Ondas):} O método \texttt{gerarOnda(numeroWave, posX, posY)} cria listas encadeadas de inimigos (\texttt{InimigoLixo}) com densidade e velocidade progressivas ao longo de 4 waves. A composição distribui garrafas PET (\texttt{LixoGarrafa} - rápidas e frágeis), sacolas plásticas (\texttt{LixoPlastico} - velocidade média, resistência padrão e alto dano à praia) e redes de pesca fantasmas (\texttt{LixoRede} - movimento contínuo e blindagem alta).
     \item \textbf{Read (Monitoramento da Onda):} A interface consulta o estado da onda ativa em tempo real através de \texttt{getWaveAtual()}, número de resíduos restantes na fila de surgimento (\texttt{filaSpawn.size()}) e contagem de resíduos ativos em combate (\texttt{inimigosAtivos.size()}). O HUD superior reflete o indicador \texttt{Wave: X / 4}.
     \item \textbf{Update (Reinício e Recuperação de Wave):} Em caso de derrota na onda ou falha de estratégia, o método \texttt{reiniciarOndaAtual(inimigosAtivos, posX, posY)} limpa a lista de resíduos em campo, reseta seus pontos de vida, reinicia o percurso a partir do ponto de entrada do rio e restaura a vida da praia ao valor registrado no início daquela onda específica (\texttt{vidaAntesDaWave}), permitindo ao jogador tentar novamente com o mesmo saldo e torres posicionadas.
     \item \textbf{Delete (Finalização e Limpeza):} Conforme cada resíduo tem seus pontos de vida zerados pelos ataques das tartarugas, ele é removido da lista ativa; ao final de todos os resíduos da onda sem que as vidas da praia se esgotem, a onda é concluída e liberada da memória, avançando para a onda seguinte até a tela final de vitória.
